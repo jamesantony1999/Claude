@@ -25,17 +25,22 @@ chromium --headless --no-pdf-header-footer --print-to-pdf=out.pdf poster.html
 | Remove the logo | No logo anywhere. The company appears as set type only. |
 | The four "Arutperum Jothi" lines → two lines, not a word changed | Tamil is two lines; the transliteration is two lines. Word order and wording untouched — only the line breaks moved. |
 | Add the location, Bur Dubai, Dubai | LOCATION — **Bur Dubai**, Dubai / United Arab Emirates, bottom left. |
-| …and make sure it works for the camera | Read as "scannable" — the Google Maps QR from the profile sits beside the address. **Needs confirming.** |
-| Instead of the word "Contact", two hands joined | Custom gold namaste (joined hands) icon drawn as SVG, in place of the word. |
+| Instead of the word "Contact", two hands joined | Custom gold namaste (joined hands) icon drawn as SVG, standing where the word "Contact" would be, with the details beside it. |
 | His photo on the bottom right | Bottom right, circular, gold ring — the same portrait as the business profile. |
 | Below the name and photo, show the Company Name | TAMILAMUDHU V, then INNOACCESS FZE underneath. |
 | Keep only the email; remove the phone and the website | Only tamilamudhu1981@gmail.com. No phone, no URL. |
 
+## Round 2 — icon corrections
+
+| Client's point | What was done |
+|---|---|
+| The email had a hand icon on it | The email now carries a plain envelope icon. |
+| The joined-hands icon looked like a pen nib | Redrawn: two hands with rounded fingertips, a clear gap between them, thumbs at the sides, finger lines cut into the gold, and a wrist band. It reads as namaste at a glance. |
+| Remove the QR; put the joined-hands icon there | QR dropped. The hands icon sits in its place as the marker for the contact details, with the email and location beside it. |
+
 ## Open with the client
 
-1. **"I-Camera"** — taken to mean the location should be camera-scannable, so the
-   QR code is included. If he meant something else, the QR comes out in a minute.
-2. **The red Tamil greeting line** from the sample — "இந்த தீபாவளி நல்வாழ்த்துக்கள்." —
+1. **The red Tamil greeting line** from the sample — "இந்த தீபாவளி நல்வாழ்த்துக்கள்." —
    was not in the text supplied, so it is not on the poster. Easy to add if wanted.
-3. The supplied text had a space before the full stop ("ஓல்காவிழிப்புகழ் ."); set as
+2. The supplied text had a space before the full stop ("ஓல்காவிழிப்புகழ் ."); set as
    "ஓல்காவிழிப்புகழ்." No wording changed.
