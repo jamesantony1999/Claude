@@ -25,10 +25,10 @@ const STORAGE_KEY = 'convertnow-data'
 
 async function loadData(): Promise<StoredData> {
   if (typeof chrome === 'undefined' || !chrome.storage) {
-    return { lastCategory: 'length', lastFromUnit: {}, lastToUnit: {}, history: [], precision: 4 }
+    return { lastCategory: 'length', lastFromUnit: {} as Record<string, string>, lastToUnit: {} as Record<string, string>, history: [], precision: 4 }
   }
   const result = await chrome.storage.local.get(STORAGE_KEY)
-  return result[STORAGE_KEY] ?? { lastCategory: 'length', lastFromUnit: {}, lastToUnit: {}, history: [], precision: 4 }
+  return (result[STORAGE_KEY] as StoredData) ?? { lastCategory: 'length', lastFromUnit: {} as Record<string, string>, lastToUnit: {} as Record<string, string>, history: [], precision: 4 }
 }
 
 async function saveData(data: StoredData): Promise<void> {

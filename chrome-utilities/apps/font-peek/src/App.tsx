@@ -8,7 +8,7 @@ const STORAGE_KEY = 'fontpeek-data'
 async function getStoredFonts(): Promise<FontInfo[]> {
   if (typeof chrome === 'undefined' || !chrome.storage) return []
   const r = await chrome.storage.local.get(STORAGE_KEY)
-  return r[STORAGE_KEY] ?? []
+  return (r[STORAGE_KEY] as FontInfo[]) ?? []
 }
 
 async function storeFonts(fonts: FontInfo[]): Promise<void> {

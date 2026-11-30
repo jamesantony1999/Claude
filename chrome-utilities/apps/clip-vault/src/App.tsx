@@ -21,7 +21,7 @@ function generateId() {
 async function loadClips(): Promise<Clip[]> {
   if (typeof chrome === 'undefined' || !chrome.storage) return []
   const r = await chrome.storage.local.get(STORAGE_KEY)
-  return r[STORAGE_KEY] ?? []
+  return (r[STORAGE_KEY] as Clip[]) ?? []
 }
 
 async function saveClips(clips: Clip[]): Promise<void> {

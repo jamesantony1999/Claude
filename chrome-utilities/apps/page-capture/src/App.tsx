@@ -1,220 +1,320 @@
-import React, { useState } from 'react'
-import { useToast } from '@chrome-utils/ui'
+import React, { useState, useEffect } from 'react'
+import { useToast, EmptyState } from '@chrome-utils/ui'
 
-type CaptureStatus = 'idle' | 'capturing' | 'done' | 'error'
-type Format = 'png' | 'jpeg'
+interface CaptureRecord {
+  id: string
+  dataUrl: string
+  filename: string
+  timestamp: number
+  type: 'visible' | 'full'
+}
 
-interface PageInfo {
-  scrollHeight: number
-  scrollWidth: number
-  viewportHeight: number
-  viewportWidth: number
+const STORAGE_KEY = 'pagecapture-history'
+const MAX_HISTORY = 10
+
+async function loadHistory(): Promise<CaptureRecord[]> {
+  if (typeof chrome === 'undefined' || !chrome.storage) return []
+  const r = await chrome.storage.local.get(STORAGE_KEY)
+  return (r[STORAGE_KEY] as CaptureRecord[]) ?? []
+}
+
+async function saveHistory(h: CaptureRecord[]): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage) return
+  await chrome.storage.local.set({ [STORAGE_KEY]: h })
 }
 
 export default function App() {
   const { show } = useToast()
-  const [status, setStatus] = useState<CaptureStatus>('idle')
+  const [capturing, setCapturing] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [format, setFormat] = useState<Format>('png')
-  const [quality, setQuality] = useState(90)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [pageInfo, setPageInfo] = useState<PageInfo | null>(null)
-  const MAX_CANVAS_HEIGHT = 32000
+  const [history, setHistory] = useState<CaptureRecord[]>([])
+  const [filename, setFilename] = useState('screenshot')
+  const [tab, setTab] = useState<'capture' | 'history'>('capture')
+  const [preview, setPreview] = useState<string | null>(null)
 
-  async function getPageInfo(tabId: number): Promise<PageInfo> {
-    const results = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: () => ({
-        scrollHeight: document.documentElement.scrollHeight,
-        scrollWidth: document.documentElement.scrollWidth,
-        viewportHeight: window.innerHeight,
-        viewportWidth: window.innerWidth,
-      }),
-    })
-    return results[0].result as PageInfo
-  }
+  useEffect(() => { loadHistory().then(setHistory) }, [])
 
-  async function scrollTo(tabId: number, y: number): Promise<void> {
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      func: (scrollY: number) => { window.scrollTo(0, scrollY) },
-      args: [y],
-    })
-    await new Promise(r => setTimeout(r, 150))
+  async function captureVisible() {
+    if (typeof chrome === 'undefined' || !chrome.tabs) {
+      show('Extension APIs unavailable', 'error'); return
+    }
+    setCapturing(true)
+    try {
+      const dataUrl = await chrome.tabs.captureVisibleTab(undefined, { format: 'png' })
+      await addCapture(dataUrl, 'visible')
+      setPreview(dataUrl)
+      show('Screenshot captured!', 'success')
+    } catch {
+      show('Cannot capture this page. Try on a regular webpage.', 'error')
+    } finally {
+      setCapturing(false)
+    }
   }
 
   async function captureFullPage() {
     if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
-      show('Extension APIs unavailable', 'error')
-      return
+      show('Extension APIs unavailable', 'error'); return
     }
-
-    setStatus('capturing')
+    setCapturing(true)
     setProgress(0)
-    setPreviewUrl(null)
-
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (!tab?.id || !tab.windowId) { show('No active tab', 'error'); setStatus('error'); return }
-      const tabId = tab.id
+      const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!currentTab?.id) { show('No active tab', 'error'); setCapturing(false); return }
 
-      const info = await getPageInfo(tabId)
-      setPageInfo(info)
-      const totalHeight = Math.min(info.scrollHeight, MAX_CANVAS_HEIGHT)
-      const slices: string[] = []
-      const sliceHeights: number[] = []
+      const [{ result: dims }] = await chrome.scripting.executeScript({
+        target: { tabId: currentTab.id },
+        func: () => ({
+          scrollHeight: document.documentElement.scrollHeight,
+          viewportHeight: window.innerHeight,
+          viewportWidth: window.innerWidth,
+          devicePixelRatio: window.devicePixelRatio || 1,
+        }),
+      })
 
-      let scrollY = 0
-      while (scrollY < totalHeight) {
-        await scrollTo(tabId, scrollY)
-        const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' })
-        const remaining = totalHeight - scrollY
-        const sliceH = Math.min(info.viewportHeight, remaining)
-        slices.push(dataUrl)
-        sliceHeights.push(sliceH)
-        setProgress(Math.round((scrollY / totalHeight) * 90))
-        scrollY += info.viewportHeight
+      if (!dims) throw new Error('Could not get page dimensions')
+
+      const { scrollHeight, viewportHeight, devicePixelRatio } = dims
+      const steps = Math.ceil(scrollHeight / viewportHeight)
+      const captures: string[] = []
+
+      for (let i = 0; i < steps; i++) {
+        const scrollY = i * viewportHeight
+        await chrome.scripting.executeScript({
+          target: { tabId: currentTab.id },
+          func: (y: number) => window.scrollTo(0, y),
+          args: [scrollY],
+        })
+        await new Promise<void>((r) => setTimeout(r, 350))
+        const dataUrl = await chrome.tabs.captureVisibleTab(undefined, { format: 'png' })
+        captures.push(dataUrl)
+        setProgress(Math.round(((i + 1) / steps) * 100))
       }
 
-      await scrollTo(tabId, 0)
-      setProgress(92)
+      // Reset scroll
+      await chrome.scripting.executeScript({
+        target: { tabId: currentTab.id },
+        func: () => window.scrollTo(0, 0),
+      })
 
+      const stitched = await stitchImages(captures, viewportHeight, scrollHeight, dims.viewportWidth, devicePixelRatio)
+      await addCapture(stitched, 'full')
+      setPreview(stitched)
+      show('Full page captured!', 'success')
+    } catch {
+      show('Full-page capture failed. Some pages may not support this.', 'error')
+    } finally {
+      setCapturing(false)
+      setProgress(0)
+    }
+  }
+
+  async function stitchImages(
+    captures: string[],
+    viewportHeight: number,
+    totalHeight: number,
+    viewportWidth: number,
+    dpr: number
+  ): Promise<string> {
+    return new Promise((resolve, reject) => {
       const canvas = document.createElement('canvas')
-      canvas.width = info.viewportWidth
-      canvas.height = totalHeight
+      const pw = Math.round(viewportWidth * dpr)
+      const ph = Math.round(totalHeight * dpr)
+      const pvh = Math.round(viewportHeight * dpr)
+      canvas.width = pw
+      canvas.height = Math.min(ph, 32000)
       const ctx = canvas.getContext('2d')!
 
-      let yOffset = 0
-      for (let i = 0; i < slices.length; i++) {
-        await new Promise<void>((resolve) => {
-          const img = new Image()
-          img.onload = () => {
-            const sliceH = sliceHeights[i]
-            ctx.drawImage(img, 0, 0, img.naturalWidth, sliceH, 0, yOffset, canvas.width, sliceH)
-            yOffset += sliceH
-            resolve()
+      let loaded = 0
+      const images: HTMLImageElement[] = new Array(captures.length)
+
+      captures.forEach((src, i) => {
+        const img = new Image()
+        img.onload = () => {
+          images[i] = img
+          if (++loaded < captures.length) return
+
+          for (let j = 0; j < images.length; j++) {
+            const y = j * pvh
+            if (y >= canvas.height) break
+            const isLast = j === images.length - 1
+            if (isLast) {
+              const captured = j * pvh
+              const remaining = ph - captured
+              const srcY = pvh - remaining
+              if (srcY >= 0 && remaining > 0) {
+                ctx.drawImage(images[j], 0, srcY, pw, remaining, 0, y, pw, Math.min(remaining, canvas.height - y))
+              } else {
+                ctx.drawImage(images[j], 0, 0, pw, pvh, 0, y, pw, Math.min(pvh, canvas.height - y))
+              }
+            } else {
+              ctx.drawImage(images[j], 0, 0, pw, pvh, 0, y, pw, Math.min(pvh, canvas.height - y))
+            }
           }
-          img.src = slices[i]
-        })
-        setProgress(92 + Math.round((i / slices.length) * 7))
-      }
-
-      setProgress(99)
-      const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png'
-      const q = format === 'jpeg' ? quality / 100 : undefined
-      const finalUrl = canvas.toDataURL(mimeType, q)
-      setPreviewUrl(finalUrl)
-      setStatus('done')
-      setProgress(100)
-    } catch (err) {
-      show('Capture failed: ' + (err as Error).message, 'error')
-      setStatus('error')
-    }
+          resolve(canvas.toDataURL('image/png'))
+        }
+        img.onerror = reject
+        img.src = src
+      })
+    })
   }
 
-  async function downloadCapture() {
-    if (!previewUrl) return
-    const ext = format === 'jpeg' ? 'jpg' : 'png'
-    const filename = `pagecapture-${Date.now()}.${ext}`
-    if (typeof chrome !== 'undefined' && chrome.downloads) {
-      await chrome.downloads.download({ url: previewUrl, filename })
-      show('Saved!', 'success')
+  async function addCapture(dataUrl: string, type: 'visible' | 'full') {
+    const record: CaptureRecord = {
+      id: Date.now().toString(36),
+      dataUrl,
+      filename: `${filename || 'screenshot'}-${Date.now()}`,
+      timestamp: Date.now(),
+      type,
+    }
+    const updated = [record, ...history].slice(0, MAX_HISTORY)
+    setHistory(updated)
+    await saveHistory(updated)
+  }
+
+  async function download(record: CaptureRecord, format: 'png' | 'jpg') {
+    const a = document.createElement('a')
+    if (format === 'jpg') {
+      const canvas = document.createElement('canvas')
+      const img = new Image()
+      await new Promise<void>((r) => { img.onload = () => r(); img.src = record.dataUrl })
+      canvas.width = img.width; canvas.height = img.height
+      canvas.getContext('2d')!.drawImage(img, 0, 0)
+      a.href = canvas.toDataURL('image/jpeg', 0.95)
     } else {
-      const a = document.createElement('a')
-      a.href = previewUrl
-      a.download = filename
-      a.click()
+      a.href = record.dataUrl
     }
+    a.download = `${record.filename}.${format}`
+    a.click()
   }
 
-  async function copyCapture() {
-    if (!previewUrl) return
-    const res = await fetch(previewUrl)
-    const blob = await res.blob()
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-      show('Copied!', 'success')
-    } catch {
-      show('Copy failed', 'error')
-    }
+  async function copyCapture(record: CaptureRecord) {
+    const img = new Image()
+    img.src = record.dataUrl
+    await new Promise<void>((r) => { img.onload = () => r() })
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width; canvas.height = img.height
+    canvas.getContext('2d')!.drawImage(img, 0, 0)
+    canvas.toBlob(async (blob) => {
+      if (!blob) return
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        show('Copied!', 'success')
+      } catch {
+        show('Copy failed', 'error')
+      }
+    })
+  }
+
+  async function deleteRecord(id: string) {
+    const updated = history.filter((h) => h.id !== id)
+    setHistory(updated)
+    await saveHistory(updated)
   }
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 320, minHeight: 360 }}>
+    <div className="flex flex-col bg-[var(--bg-primary)]">
       <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
         <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">P</div>
         <span className="text-sm font-semibold text-[var(--text-primary)]">PageCapture</span>
-      </div>
-
-      <div className="p-4 space-y-3">
-        <div className="grid grid-cols-2 gap-2">
-          {(['png', 'jpeg'] as Format[]).map(f => (
-            <button
-              key={f}
-              onClick={() => setFormat(f)}
-              className={`p-2.5 rounded-xl border text-left transition-colors ${format === f ? 'border-[var(--accent)] bg-[var(--accent)]/5' : 'border-[var(--border)]'}`}
-            >
-              <p className={`text-xs font-medium ${format === f ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}`}>
-                {f.toUpperCase()}
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">{f === 'png' ? 'Lossless' : 'Smaller file'}</p>
+        <div className="ml-auto flex gap-1">
+          {(['capture', 'history'] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`px-2.5 py-1 text-xs rounded-md transition-colors capitalize ${tab === t ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}>
+              {t}
             </button>
           ))}
         </div>
-
-        {format === 'jpeg' && (
-          <div>
-            <label className="text-xs text-[var(--text-secondary)] mb-1 block">Quality: {quality}%</label>
-            <input
-              type="range" min={50} max={100} value={quality}
-              onChange={e => setQuality(Number(e.target.value))}
-              className="w-full accent-[var(--accent)]"
-            />
-          </div>
-        )}
-
-        <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] text-xs text-[var(--text-secondary)] space-y-1">
-          <p className="font-medium text-[var(--text-primary)]">How it works</p>
-          <p>Scrolls page and stitches viewport slices into one full-page screenshot. Max height: {MAX_CANVAS_HEIGHT.toLocaleString()}px.</p>
-        </div>
-
-        {status === 'capturing' && (
-          <div>
-            <div className="flex justify-between text-xs text-[var(--text-secondary)] mb-1">
-              <span>Capturing...</span><span>{progress}%</span>
-            </div>
-            <div className="h-2 bg-[var(--bg-tertiary)] rounded-full overflow-hidden">
-              <div className="h-full bg-[var(--accent)] transition-all rounded-full" style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-        )}
-
-        {status === 'done' && previewUrl && pageInfo && (
-          <div className="space-y-2">
-            <img src={previewUrl} alt="Preview" className="w-full rounded-lg border border-[var(--border)] object-cover" style={{ maxHeight: 120 }} />
-            <p className="text-xs text-[var(--text-secondary)] text-center">
-              {pageInfo.viewportWidth} × {Math.min(pageInfo.scrollHeight, MAX_CANVAS_HEIGHT)}px
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={copyCapture} className="h-8 text-xs font-medium bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg hover:border-[var(--accent)] transition-colors">
-                Copy
-              </button>
-              <button onClick={downloadCapture} className="h-8 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90 transition-opacity">
-                Download
-              </button>
-            </div>
-          </div>
-        )}
-
-        {(status === 'idle' || status === 'error' || status === 'done') && (
-          <button
-            onClick={captureFullPage}
-            className="w-full h-10 text-sm font-medium bg-[var(--accent)] text-white rounded-xl hover:opacity-90 transition-opacity"
-          >
-            {status === 'done' ? '📷 Capture Again' : '📷 Capture Full Page'}
-          </button>
-        )}
       </div>
+
+      {tab === 'capture' ? (
+        <div className="p-4 space-y-3">
+          <div>
+            <label className="text-xs text-[var(--text-secondary)] mb-1 block">Filename</label>
+            <input value={filename} onChange={(e) => setFilename(e.target.value.replace(/[^a-z0-9-_]/gi, '-'))}
+              className="w-full h-8 px-2.5 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)]"
+              placeholder="screenshot" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={captureVisible} disabled={capturing}
+              className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)] disabled:opacity-50 transition-colors text-left">
+              <div className="text-2xl mb-2">📷</div>
+              <p className="text-sm font-medium text-[var(--text-primary)]">Visible Area</p>
+              <p className="text-xs text-[var(--text-secondary)]">Current viewport</p>
+            </button>
+            <button onClick={captureFullPage} disabled={capturing}
+              className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)] disabled:opacity-50 transition-colors text-left">
+              <div className="text-2xl mb-2">📄</div>
+              <p className="text-sm font-medium text-[var(--text-primary)]">Full Page</p>
+              <p className="text-xs text-[var(--text-secondary)]">Scroll & stitch</p>
+            </button>
+          </div>
+
+          {capturing && (
+            <div className="p-3 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)]">
+              <div className="flex justify-between text-xs mb-1.5">
+                <span className="text-[var(--text-secondary)]">Capturing full page...</span>
+                <span className="text-[var(--accent)] font-medium">{progress}%</span>
+              </div>
+              <div className="h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
+                <div className="h-full bg-[var(--accent)] rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+
+          {preview && (
+            <div className="p-2 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)]">
+              <p className="text-xs text-[var(--text-secondary)] mb-1.5">Preview</p>
+              <img src={preview} alt="Screenshot preview" className="w-full rounded border border-[var(--border)] max-h-32 object-contain" />
+              {history[0] && (
+                <div className="flex gap-1.5 mt-2">
+                  <button onClick={() => download(history[0], 'png')} className="flex-1 h-7 text-xs bg-[var(--accent)] text-white rounded-lg hover:opacity-90">↓ PNG</button>
+                  <button onClick={() => download(history[0], 'jpg')} className="flex-1 h-7 text-xs bg-[var(--bg-primary)] border border-[var(--border)] text-[var(--text-primary)] rounded-lg hover:border-[var(--accent)]">↓ JPG</button>
+                  <button onClick={() => copyCapture(history[0])} className="flex-1 h-7 text-xs bg-[var(--bg-primary)] border border-[var(--border)] text-[var(--text-primary)] rounded-lg hover:border-[var(--accent)]">Copy</button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="p-2.5 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)] text-xs text-[var(--text-secondary)]">
+            Full-page capture scrolls and stitches multiple screenshots. Fixed elements, lazy-loaded images, and pages that change while scrolling may not render perfectly.
+          </div>
+        </div>
+      ) : (
+        <div className="p-3 overflow-y-auto" style={{ maxHeight: 400 }}>
+          {history.length === 0 ? (
+            <EmptyState title="No captures yet" description="Capture a screenshot to see it here." />
+          ) : (
+            <div className="space-y-2">
+              {history.map((record) => (
+                <div key={record.id} className="p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)]">
+                  <div className="flex gap-2 items-start">
+                    <img src={record.dataUrl} alt="Preview"
+                      className="w-16 h-12 object-cover rounded border border-[var(--border)] flex-shrink-0 cursor-pointer hover:opacity-80"
+                      onClick={() => setPreview(record.dataUrl)} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-[var(--text-primary)] truncate">{record.filename}</p>
+                      <p className="text-xs text-[var(--text-tertiary)]">
+                        {record.type === 'full' ? 'Full page' : 'Visible'} · {new Date(record.timestamp).toLocaleString()}
+                      </p>
+                      <div className="flex gap-1 mt-1.5">
+                        <button onClick={() => download(record, 'png')} className="h-5 px-1.5 text-xs bg-[var(--accent)] text-white rounded hover:opacity-90">PNG</button>
+                        <button onClick={() => download(record, 'jpg')} className="h-5 px-1.5 text-xs bg-[var(--bg-primary)] border border-[var(--border)] text-[var(--text-primary)] rounded hover:border-[var(--accent)]">JPG</button>
+                        <button onClick={() => copyCapture(record)} className="h-5 px-1.5 text-xs bg-[var(--bg-primary)] border border-[var(--border)] text-[var(--text-primary)] rounded hover:border-[var(--accent)]">Copy</button>
+                        <button onClick={() => deleteRecord(record.id)} className="h-5 px-1.5 text-xs text-red-500 hover:bg-red-50 rounded">✕</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <button onClick={async () => { setHistory([]); await saveHistory([]); setPreview(null) }}
+                className="w-full h-7 text-xs text-red-500 hover:bg-red-50 rounded-lg">
+                Clear All History
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

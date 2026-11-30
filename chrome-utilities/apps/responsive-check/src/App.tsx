@@ -15,7 +15,7 @@ interface StoredData {
 async function load(): Promise<StoredData> {
   if (typeof chrome === 'undefined' || !chrome.storage) return { customPresets: [], lastWidth: 1280, lastHeight: 800 }
   const r = await chrome.storage.local.get(STORAGE_KEY)
-  return r[STORAGE_KEY] ?? { customPresets: [], lastWidth: 1280, lastHeight: 800 }
+  return (r[STORAGE_KEY] as StoredData) ?? { customPresets: [], lastWidth: 1280, lastHeight: 800 }
 }
 
 async function save(data: StoredData) {
@@ -86,7 +86,7 @@ export default function App() {
         type: 'popup',
       })
 
-      if (win.id) {
+      if (win?.id) {
         setCurrentWindowId(win.id)
         show(`Opened at ${w}×${h}`, 'success')
       }

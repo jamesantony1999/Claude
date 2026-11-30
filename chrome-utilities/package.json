@@ -18,6 +18,7 @@
     "typecheck": "pnpm -r typecheck"
   },
   "devDependencies": {
+    "@types/chrome": "^0.3.9",
     "@types/node": "^22.0.0",
     "typescript": "^5.5.0"
   },

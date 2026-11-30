@@ -4,10 +4,15 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+pnpmfileChecksum: sha256-sm3lCtf+1GyeJJYYt7xAvOtjEccU0KmkYKah/JY6YiU=
+
 importers:
 
   .:
     devDependencies:
+      '@types/chrome':
+        specifier: ^0.3.9
+        version: 0.3.9
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
@@ -153,6 +158,52 @@ importers:
         specifier: ^0.19.0
         version: 0.19.29(@types/node@22.20.7)(rollup@4.69.1)
 
+  apps/page-capture:
+    dependencies:
+      '@chrome-utils/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
+      '@chrome-utils/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+      '@chrome-utils/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@chrome-utils/utilities':
+        specifier: workspace:*
+        version: link:../../packages/utilities
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.32
+      '@types/react-dom':
+        specifier: ^18.3.0
+        version: 18.3.7(@types/react@18.3.32)
+      autoprefixer:
+        specifier: ^10.4.0
+        version: 10.7.1(postcss@8.5.34)
+      postcss:
+        specifier: ^8.4.0
+        version: 8.5.34
+      react:
+        specifier: ^18.3.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.0
+        version: 18.3.1(react@18.3.1)
+      tailwindcss:
+        specifier: ^3.4.0
+        version: 3.4.19
+      typescript:
+        specifier: ^5.5.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.0.0
+        version: 2.1.9(@types/node@22.20.7)
+      wxt:
+        specifier: ^0.19.0
+        version: 0.19.29(@types/node@22.20.7)(rollup@4.69.1)
+
   apps/pixel-ruler:
     dependencies:
       '@chrome-utils/design-tokens':
@@ -241,6 +292,49 @@ importers:
       vitest:
         specifier: ^2.0.0
         version: 2.1.9(@types/node@22.20.7)
+      wxt:
+        specifier: ^0.19.0
+        version: 0.19.29(@types/node@22.20.7)(rollup@4.69.1)
+
+  apps/snap-mark:
+    dependencies:
+      '@chrome-utils/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+      '@chrome-utils/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
+      '@chrome-utils/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@chrome-utils/utilities':
+        specifier: workspace:*
+        version: link:../../packages/utilities
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.3
+        version: 18.3.32
+      '@types/react-dom':
+        specifier: ^18.3.0
+        version: 18.3.7(@types/react@18.3.32)
+      autoprefixer:
+        specifier: ^10.4.19
+        version: 10.7.1(postcss@8.5.34)
+      postcss:
+        specifier: ^8.4.38
+        version: 8.5.34
+      tailwindcss:
+        specifier: ^3.4.4
+        version: 3.4.19
+      typescript:
+        specifier: ^5.5.3
+        version: 5.9.3
       wxt:
         specifier: ^0.19.0
         version: 0.19.29(@types/node@22.20.7)(rollup@4.69.1)
@@ -827,6 +921,9 @@ packages:
 
   '@types/chrome@0.0.280':
     resolution: {integrity: sha512-AotSmZrL9bcZDDmSI1D9dE7PGbhOur5L0cKxXd7IqbVizQWCY4gcvupPUVsQ4FfDj3V2tt/iOpomT9EY0s+w1g==}
+
+  '@types/chrome@0.3.9':
+    resolution: {integrity: sha512-zZP3RKBKKMOid/kHMdZ2y86bufkh4MGGXa9PE/prbqZGWW4jp+2dFVf8ztUVO9QhwCz6Dy2VYQst3pgFjy2HzQ==}
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
@@ -2922,6 +3019,10 @@ snapshots:
   '@types/chrome@0.0.280':
     dependencies:
       '@types/filesystem': 0.0.36
+      '@types/har-format': 1.2.16
+
+  '@types/chrome@0.3.9':
+    dependencies:
       '@types/har-format': 1.2.16
 
   '@types/estree@1.0.11': {}
