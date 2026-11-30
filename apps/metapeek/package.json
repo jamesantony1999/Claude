@@ -1,0 +1,22 @@
+{
+  "name": "metapeek",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wxt dev",
+    "build": "wxt build",
+    "package": "wxt zip",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bu/ui": "workspace:*",
+    "@bu/storage": "workspace:*",
+    "@bu/hooks": "workspace:*",
+    "@bu/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "vitest": "^2.1.0"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "types": ["chrome"],
+    "paths": {
+      "@bu/ui": ["../../packages/ui/src/index.ts"],
+      "@bu/storage": ["../../packages/storage/src/index.ts"],
+      "@bu/hooks": ["../../packages/hooks/src/index.ts"],
+      "@bu/utils": ["../../packages/utils/src/index.ts"],
+      "@bu/config": ["../../packages/config/src/index.ts"]
+    }
+  }
+}
