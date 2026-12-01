@@ -11,4 +11,17 @@ export interface Clip {
   createdAt: number
   updatedAt: number
   usageCount: number
+  source: 'manual' | 'auto'
+}
+
+export interface ClipVaultSettings {
+  autoCapture: boolean
+  paused: boolean
+  excludedHosts: string[]
+}
+
+export const DEFAULT_SETTINGS: ClipVaultSettings = {
+  autoCapture: false,
+  paused: false,
+  excludedHosts: [],
 }

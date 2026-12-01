@@ -5,7 +5,7 @@ export default defineConfig({
     name: 'SnapMark',
     description: 'Capture visible area screenshots and annotate with arrows, text, and shapes',
     version: '1.0.0',
-    permissions: ['activeTab', 'storage', 'downloads'],
+    permissions: ['activeTab', 'storage', 'downloads', 'scripting'],
     action: {},
   },
   vite: () => ({

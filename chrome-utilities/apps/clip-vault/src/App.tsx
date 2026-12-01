@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { EmptyState, useToast, ConfirmDialog } from '@chrome-utils/ui'
 import { copyToClipboard } from '@chrome-utils/utilities'
-import type { ClipCategory, Clip } from './types'
+import type { ClipCategory, Clip, ClipVaultSettings } from './types'
+import { DEFAULT_SETTINGS } from './types'
 
 const STORAGE_KEY = 'clipvault-clips'
+const SETTINGS_KEY = 'clipvault-settings'
 const CATEGORIES: { id: ClipCategory; label: string; icon: string }[] = [
   { id: 'personal', label: 'Personal', icon: '👤' },
   { id: 'work', label: 'Work', icon: '💼' },
@@ -21,7 +23,8 @@ function generateId() {
 async function loadClips(): Promise<Clip[]> {
   if (typeof chrome === 'undefined' || !chrome.storage) return []
   const r = await chrome.storage.local.get(STORAGE_KEY)
-  return (r[STORAGE_KEY] as Clip[]) ?? []
+  const clips = (r[STORAGE_KEY] as Clip[]) ?? []
+  return clips.map((c) => ({ ...c, source: c.source ?? 'manual' }))
 }
 
 async function saveClips(clips: Clip[]): Promise<void> {
@@ -29,19 +32,72 @@ async function saveClips(clips: Clip[]): Promise<void> {
   await chrome.storage.local.set({ [STORAGE_KEY]: clips })
 }
 
+async function loadSettings(): Promise<ClipVaultSettings> {
+  if (typeof chrome === 'undefined' || !chrome.storage) return DEFAULT_SETTINGS
+  const r = await chrome.storage.local.get(SETTINGS_KEY)
+  return (r[SETTINGS_KEY] as ClipVaultSettings) ?? DEFAULT_SETTINGS
+}
+
+async function saveSettings(settings: ClipVaultSettings): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage) return
+  await chrome.storage.local.set({ [SETTINGS_KEY]: settings })
+}
+
+async function getActiveTabHost(): Promise<string> {
+  if (typeof chrome === 'undefined' || !chrome.tabs) return ''
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    return tab?.url ? new URL(tab.url).host : ''
+  } catch { return '' }
+}
+
 export default function App() {
   const { show } = useToast()
   const [clips, setClips] = useState<Clip[]>([])
+  const [settings, setSettings] = useState<ClipVaultSettings>(DEFAULT_SETTINGS)
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState<ClipCategory | 'all'>('all')
-  const [view, setView] = useState<'list' | 'add' | 'edit'>('list')
+  const [view, setView] = useState<'list' | 'add' | 'edit' | 'settings'>('list')
   const [editingClip, setEditingClip] = useState<Clip | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [form, setForm] = useState({ title: '', content: '', category: 'personal' as ClipCategory })
 
   useEffect(() => {
     loadClips().then(setClips)
+    loadSettings().then(setSettings)
+
+    if (typeof chrome === 'undefined' || !chrome.storage) return
+    const listener = (changes: { [key: string]: chrome.storage.StorageChange }, areaName: string) => {
+      if (areaName !== 'local') return
+      if (changes[STORAGE_KEY]) setClips((changes[STORAGE_KEY].newValue as Clip[]) ?? [])
+      if (changes[SETTINGS_KEY]) setSettings((changes[SETTINGS_KEY].newValue as ClipVaultSettings) ?? DEFAULT_SETTINGS)
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
   }, [])
+
+  async function updateSettings(patch: Partial<ClipVaultSettings>) {
+    const updated = { ...settings, ...patch }
+    setSettings(updated)
+    await saveSettings(updated)
+  }
+
+  async function enableAutoCapture() {
+    if (typeof chrome !== 'undefined' && chrome.permissions) {
+      const granted = await chrome.permissions.request({ origins: ['<all_urls>'] })
+      if (!granted) { show('Auto-capture needs access to read pages you copy from', 'error'); return }
+    }
+    await updateSettings({ autoCapture: true })
+    show('Auto-capture enabled — copied text on any page will be saved here', 'success')
+  }
+
+  async function excludeCurrentSite() {
+    const host = await getActiveTabHost()
+    if (!host) { show('Could not read current site', 'error'); return }
+    if (settings.excludedHosts.includes(host)) { show('Already excluded', 'info'); return }
+    await updateSettings({ excludedHosts: [...settings.excludedHosts, host] })
+    show(`${host} excluded from auto-capture`, 'success')
+  }
 
   const filtered = useMemo(() => {
     let result = clips
@@ -80,6 +136,7 @@ export default function App() {
         createdAt: now,
         updatedAt: now,
         usageCount: 0,
+        source: 'manual',
       }
       updated = [newClip, ...clips]
     }
@@ -145,7 +202,7 @@ export default function App() {
       if (!Array.isArray(data)) throw new Error('Invalid format')
       const merged = [...clips]
       for (const clip of data) {
-        if (!merged.find((c) => c.id === clip.id)) merged.push(clip)
+        if (!merged.find((c) => c.id === clip.id)) merged.push({ ...clip, source: clip.source ?? 'manual' })
       }
       await saveClips(merged)
       setClips(merged)
@@ -211,6 +268,103 @@ export default function App() {
     )
   }
 
+  if (view === 'settings') {
+    return (
+      <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 360, minHeight: 480 }}>
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
+          <button
+            onClick={() => setView('list')}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >←</button>
+          <span className="text-sm font-semibold text-[var(--text-primary)]">Auto-Capture Settings</span>
+        </div>
+        <div className="p-4 space-y-4 flex-1 overflow-y-auto">
+          <div className="p-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-[var(--text-primary)]">Auto-capture from webpages</p>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Automatically save text you copy on any website.
+                </p>
+              </div>
+              <button
+                onClick={() => (settings.autoCapture ? updateSettings({ autoCapture: false }) : enableAutoCapture())}
+                className={`shrink-0 h-6 w-11 rounded-full transition-colors relative ${
+                  settings.autoCapture ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                    settings.autoCapture ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {settings.autoCapture && (
+            <div className="p-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[var(--text-primary)]">Pause capture</p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                    Temporarily stop saving new copies.
+                  </p>
+                </div>
+                <button
+                  onClick={() => updateSettings({ paused: !settings.paused })}
+                  className={`shrink-0 h-6 w-11 rounded-full transition-colors relative ${
+                    settings.paused ? 'bg-amber-500' : 'bg-[var(--border)]'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                      settings.paused ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="p-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg space-y-2">
+            <p className="text-sm font-medium text-[var(--text-primary)]">Excluded sites</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Copies on these sites are never auto-captured.
+            </p>
+            <button
+              onClick={excludeCurrentSite}
+              className="text-xs text-[var(--accent)] hover:underline"
+            >+ Exclude current site</button>
+            {settings.excludedHosts.length > 0 && (
+              <div className="space-y-1 pt-1">
+                {settings.excludedHosts.map((host) => (
+                  <div key={host} className="flex items-center justify-between px-2 py-1 bg-[var(--bg-primary)] rounded border border-[var(--border)]">
+                    <span className="text-xs text-[var(--text-primary)]">{host}</span>
+                    <button
+                      onClick={() => updateSettings({ excludedHosts: settings.excludedHosts.filter((h) => h !== host) })}
+                      className="text-xs text-red-500 hover:text-red-600"
+                    >Remove</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="text-xs text-[var(--text-secondary)] p-3 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg">
+            <p className="font-medium text-[var(--text-primary)] mb-1">What auto-capture can and can't see</p>
+            <p>
+              Auto-capture only sees text you copy from a webpage in this browser. It never reads
+              password fields or card-number fields, and it never reads anything copied from other
+              Windows applications (Word, Notepad, Slack desktop, etc.) — browser extensions have no
+              access to the system clipboard outside the browser.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 360, minHeight: 480 }}>
       <div className="flex items-center gap-2 px-3 py-3 border-b border-[var(--border)]">
@@ -228,6 +382,17 @@ export default function App() {
             onClick={exportClips}
             className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent)] px-1 py-1"
           >Export</button>
+          <button
+            onClick={() => setView('settings')}
+            title="Auto-capture settings"
+            className={`text-xs px-1.5 py-1 rounded ${
+              settings.autoCapture
+                ? settings.paused
+                  ? 'text-amber-500'
+                  : 'text-[var(--accent)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--accent)]'
+            }`}
+          >⚙</button>
           <button
             onClick={() => setView('add')}
             className="h-7 px-2.5 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90"
@@ -285,6 +450,9 @@ export default function App() {
                     <div className="flex items-center gap-1.5 mb-0.5">
                       {clip.pinned && <span className="text-xs">📌</span>}
                       <p className="text-xs font-medium text-[var(--text-primary)] truncate">{clip.title}</p>
+                      {clip.source === 'auto' && (
+                        <span className="text-xs shrink-0 px-1 rounded bg-[var(--accent)]/15 text-[var(--accent)]">auto</span>
+                      )}
                       <span className="text-xs text-[var(--text-tertiary)] shrink-0">
                         {CATEGORIES.find((c) => c.id === clip.category)?.icon}
                       </span>
