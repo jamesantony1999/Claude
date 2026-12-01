@@ -1,0 +1,6 @@
+@import '../../../../packages/ui/src/theme.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root { --accent: #F59E0B; }
+body { width: 400px; }
