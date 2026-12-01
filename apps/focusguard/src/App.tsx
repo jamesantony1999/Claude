@@ -3,6 +3,7 @@ import { ToastProvider, useToast } from '@bu/hooks'
 import { Button, Input, Toggle, Tabs, TabList, Tab, TabPanel, EmptyState, Badge, ConfirmDialog } from '@bu/ui'
 import { storageGet, storageSet } from '@bu/storage'
 import { formatTime, getBreakDuration, getRemainingSeconds, DEFAULT_SETTINGS, type FocusSettings } from './timer'
+import { normalizeDomain } from './blocking'
 
 interface FGState {
   phase: 'idle' | 'focus' | 'break'
@@ -77,7 +78,7 @@ function AppInner() {
   }, [state, settings, remaining, show])
 
   const addSite = async () => {
-    const site = newSite.trim().replace(/^https?:\/\//, '').split('/')[0]
+    const site = normalizeDomain(newSite)
     if (!site) return
     if (blocklist.includes(site)) { show('Already in list', 'info'); return }
     await saveBlocklist([...blocklist, site])
@@ -89,7 +90,7 @@ function AppInner() {
   const displayRemaining = state.phase !== 'idle' ? remaining : settings.focusDuration * 60
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 400, minHeight: 460 }}>
+    <div className="flex flex-col bg-[var(--bg-primary)] w-full" style={{ minHeight: '100vh' }}>
       <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
         <div className="h-7 w-7 rounded-lg flex items-center justify-center text-white text-sm font-bold" style={{ background: phaseColor }}>F</div>
         <span className="text-sm font-semibold text-[var(--text-primary)]">FocusGuard</span>
@@ -130,7 +131,9 @@ function AppInner() {
         <TabPanel id="blocklist">
           <div className="p-3 space-y-3">
             <div className="text-xs text-[var(--text-secondary)] p-2 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)]">
-              Site blocking requires enabling the "Block sites" permission. Enter domain names (e.g. twitter.com). The extension stores your blocklist locally.
+              Sites below are blocked automatically for the duration of an active focus session, and unblocked
+              as soon as you end it or take a break. Enter domain names (e.g. twitter.com) — subdomains are
+              covered too.
             </div>
             <div className="flex gap-2">
               <input value={newSite} onChange={(e) => setNewSite(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSite()}

@@ -7,9 +7,11 @@ export default defineConfig({
     name: 'FocusGuard',
     description: 'Pomodoro timer, focus sessions, and website blocklist for productivity.',
     version: '1.0.0',
-    permissions: ['storage', 'alarms', 'notifications', 'declarativeNetRequest'],
+    permissions: ['storage', 'alarms', 'notifications', 'declarativeNetRequest', 'sidePanel'],
     host_permissions: [],
-    action: { default_popup: 'popup.html', default_title: 'FocusGuard' },
+    action: { default_title: 'FocusGuard' },
+    side_panel: { default_path: 'sidepanel.html' },
+    web_accessible_resources: [{ resources: ['blocked.html'], matches: ['<all_urls>'] }],
   },
   vite: () => ({
     resolve: {

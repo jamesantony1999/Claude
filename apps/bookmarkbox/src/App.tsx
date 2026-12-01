@@ -21,10 +21,18 @@ function AppInner() {
   const [editing, setEditing] = useState<Bookmark | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [form, setForm] = useState({ url: '', title: '', description: '', notes: '', collection: '', tags: '', favorite: false })
+  const [activeTab, setActiveTab] = useState<{ url: string; title: string } | null>(null)
+  const [quickSaving, setQuickSaving] = useState(false)
 
   useEffect(() => {
     storageGet<Bookmark[]>(BM_KEY).then((b) => b && setBookmarks(b))
     storageGet<Collection[]>(COL_KEY).then((c) => c && setCollections(c))
+
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+        if (t?.url && /^https?:/.test(t.url)) setActiveTab({ url: t.url, title: t.title || t.url })
+      })
+    }
   }, [])
 
   const saveBookmarks = async (bms: Bookmark[]) => { setBookmarks(bms); await storageSet(BM_KEY, bms) }
@@ -32,6 +40,29 @@ function AppInner() {
 
   const allTags = useMemo(() => getAllTags(bookmarks), [bookmarks])
   const filtered = useMemo(() => searchBookmarks(search, bookmarks, { collection: filterCol || undefined, tag: filterTag || undefined, favoritesOnly: favOnly || undefined }), [search, bookmarks, filterCol, filterTag, favOnly])
+
+  const activeTabBookmark = useMemo(
+    () => (activeTab ? bookmarks.find((b) => isDuplicate(activeTab.url, [b])) : undefined),
+    [activeTab, bookmarks]
+  )
+
+  async function quickSaveCurrentTab() {
+    if (!activeTab) return
+    setQuickSaving(true)
+    try {
+      const bm: Bookmark = createBookmark(activeTab.url, activeTab.title)
+      await saveBookmarks([bm, ...bookmarks])
+      show('Saved ✓', 'success')
+    } finally {
+      setQuickSaving(false)
+    }
+  }
+
+  async function quickRemoveCurrentTab() {
+    if (!activeTabBookmark) return
+    await saveBookmarks(bookmarks.filter((b) => b.id !== activeTabBookmark.id))
+    show('Removed', 'info')
+  }
 
   const handleSave = async () => {
     if (!form.url.trim() || !form.title.trim()) { show('URL and title required', 'error'); return }
@@ -79,11 +110,30 @@ function AppInner() {
         <span className="ml-auto text-xs text-[var(--text-tertiary)]">{bookmarks.length} bookmarks</span>
       </div>
 
+      {activeTab && (
+        <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--border)] bg-[var(--bg-secondary)]">
+          <span className={`text-lg leading-none ${activeTabBookmark ? 'text-amber-400' : 'text-[var(--text-tertiary)]'}`}>
+            {activeTabBookmark ? '★' : '☆'}
+          </span>
+          <p className="text-xs text-[var(--text-primary)] truncate flex-1">{activeTab.title}</p>
+          {activeTabBookmark ? (
+            <>
+              <button onClick={() => startEdit(activeTabBookmark)} className="text-xs text-[var(--accent)] hover:underline shrink-0">Edit</button>
+              <button onClick={quickRemoveCurrentTab} className="text-xs text-red-500 hover:underline shrink-0">Remove</button>
+            </>
+          ) : (
+            <Button size="sm" onClick={quickSaveCurrentTab} loading={quickSaving} className="shrink-0">
+              ★ Save this page
+            </Button>
+          )}
+        </div>
+      )}
+
       <div className="flex border-b border-[var(--border)]">
         {(['list', 'add', 'collections', 'export'] as const).map((t) => (
           <button key={t} onClick={() => { setTab(t); if (t !== 'add') setEditing(null) }}
             className={`flex-1 py-2 text-xs font-medium border-b-2 transition-colors capitalize ${tab === t ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-transparent text-[var(--text-secondary)]'}`}>
-            {t === 'add' ? (editing ? 'Edit' : '+ Add') : t}
+            {t === 'add' ? (editing ? 'Edit' : 'Add Other') : t}
           </button>
         ))}
       </div>
