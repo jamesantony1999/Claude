@@ -1,0 +1,3 @@
+[submodule "browser-utilities"]
+	path = browser-utilities
+	url = https://github.com/jamesantony1999/Claude.git
