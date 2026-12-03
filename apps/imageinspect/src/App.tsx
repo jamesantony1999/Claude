@@ -1,162 +1,228 @@
-import React, { useState, useCallback, useMemo } from 'react'
-import { ToastProvider, useToast } from '@bu/hooks'
+import React, { useState } from 'react'
+import { useToast } from '@bu/hooks'
 import { Button, Badge, EmptyState, SearchInput, LoadingState, Toggle } from '@bu/ui'
-import { copyToClipboard } from '@bu/utils'
-import type { InspectResult, ImageInfo } from './inspector'
-import { formatDimensions, getFilename } from './inspector'
 
-type SortBy = 'order' | 'size' | 'name'
+interface ImageInfo {
+  src: string
+  alt: string
+  hasAlt: boolean
+  naturalWidth: number
+  naturalHeight: number
+  displayWidth: number
+  displayHeight: number
+  loading: string
+  fileSize?: number
+  format: string
+  srcset: string
+  order: number
+  issues: string[]
+}
 
-function AppInner() {
+interface InspectResult {
+  url: string
+  images: ImageInfo[]
+  timestamp: number
+}
+
+function inspect(): InspectResult {
+  const imgs = Array.from(document.images)
+  const images: ImageInfo[] = imgs.map((img, i) => {
+    const issues: string[] = []
+    if (!img.alt) issues.push('Missing alt text')
+    if (img.naturalWidth > 0 && img.width > 0 && img.naturalWidth < img.width * 0.8) issues.push('Image scaled up — may be blurry')
+    if (img.naturalWidth > img.width * 3) issues.push('Over-served — image larger than needed')
+    return {
+      src: img.src,
+      alt: img.alt,
+      hasAlt: img.hasAttribute('alt') && img.alt !== '',
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      displayWidth: img.width,
+      displayHeight: img.height,
+      loading: img.loading || 'eager',
+      format: img.src.split('.').pop()?.split('?')[0]?.toUpperCase().slice(0, 4) || '?',
+      srcset: img.srcset,
+      order: i,
+      issues,
+    }
+  })
+  return { url: location.href, images, timestamp: Date.now() }
+}
+
+function fmt(n: number) { return n.toLocaleString() }
+
+export default function App() {
   const { show } = useToast()
   const [result, setResult] = useState<InspectResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
-  const [sortBy, setSortBy] = useState<SortBy>('order')
+  const [sortBy, setSortBy] = useState<'order' | 'size' | 'name'>('order')
   const [showMissingAlt, setShowMissingAlt] = useState(false)
   const [selected, setSelected] = useState<ImageInfo | null>(null)
 
-  const inspect = useCallback(async () => {
+  async function runInspect() {
     setLoading(true)
+    setSelected(null)
     try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (!activeTab.id) { show('No active tab', 'error'); setLoading(false); return }
+      const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!currentTab?.id) { show('No active tab', 'error'); setLoading(false); return }
+      const [{ result: data }] = await chrome.scripting.executeScript({ target: { tabId: currentTab.id }, func: inspect })
+      setResult(data as InspectResult)
+    } catch {
+      show('Could not inspect this page', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
 
-      const results = await chrome.scripting.executeScript({
-        target: { tabId: activeTab.id },
-        func: () => {
-          const imgs = Array.from(document.images)
-          const images = imgs.map((img) => {
-            const src = img.currentSrc || img.src || img.getAttribute('src') || ''
-            const fileExt = src.split('?')[0].split('.').pop()?.toLowerCase() ?? ''
-            const isLazy = img.loading === 'lazy' || img.getAttribute('data-lazy') !== null || img.getAttribute('data-src') !== null
-            const hasAlt = img.hasAttribute('alt')
-            return { src, alt: img.alt, title: img.title, width: img.width, height: img.height, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, displayWidth: img.offsetWidth, displayHeight: img.offsetHeight, loading: img.loading || 'eager', decoding: img.decoding || 'auto', fetchPriority: img.getAttribute('fetchpriority') ?? '', isLazy, hasAlt, isDecorative: img.alt === '' && hasAlt, srcset: img.srcset || '', sizes: img.sizes || '', fileExt, estimatedBytes: null }
-          })
-          const missingAltCount = images.filter((i) => !i.hasAlt).length
-          const lazyCount = images.filter((i) => i.isLazy).length
-          const issues: string[] = []
-          if (missingAltCount > 0) issues.push(`${missingAltCount} image${missingAltCount > 1 ? 's' : ''} missing alt attribute`)
-          const oversized = images.filter((i) => i.naturalWidth > 0 && i.displayWidth > 0 && i.naturalWidth > i.displayWidth * 2)
-          if (oversized.length > 0) issues.push(`${oversized.length} image${oversized.length > 1 ? 's' : ''} appear oversized`)
-          return { images, totalCount: images.length, missingAltCount, lazyCount, issues }
-        },
-      })
-      setResult(results[0].result as InspectResult)
-    } catch { show('Cannot inspect this page', 'error') }
-    setLoading(false)
-  }, [show])
+  const images = result?.images ?? []
+  const totalIssues = images.reduce((s, i) => s + i.issues.length, 0)
+  const missingAlt = images.filter((i) => !i.hasAlt).length
+  const lazyLoaded = images.filter((i) => i.loading === 'lazy').length
 
-  const filtered = useMemo(() => {
-    if (!result) return []
-    let imgs = result.images
-    if (search) { const q = search.toLowerCase(); imgs = imgs.filter((i) => i.src.toLowerCase().includes(q) || i.alt.toLowerCase().includes(q)) }
-    if (showMissingAlt) imgs = imgs.filter((i) => !i.hasAlt)
-    if (sortBy === 'size') imgs = [...imgs].sort((a, b) => (b.naturalWidth * b.naturalHeight) - (a.naturalWidth * a.naturalHeight))
-    if (sortBy === 'name') imgs = [...imgs].sort((a, b) => getFilename(a.src).localeCompare(getFilename(b.src)))
-    return imgs
-  }, [result, search, showMissingAlt, sortBy])
+  let filtered = images.filter((img) => {
+    if (showMissingAlt && img.hasAlt) return false
+    if (search) {
+      const q = search.toLowerCase()
+      return img.src.toLowerCase().includes(q) || img.alt.toLowerCase().includes(q) || img.format.toLowerCase().includes(q)
+    }
+    return true
+  })
+
+  if (sortBy === 'size') filtered = [...filtered].sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight)
+  else if (sortBy === 'name') filtered = [...filtered].sort((a, b) => a.src.localeCompare(b.src))
 
   return (
     <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 420, minHeight: 460 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg flex items-center justify-center text-white text-sm font-bold" style={{ background: 'var(--accent)' }}>I</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">ImageInspect</span>
-        <Button size="sm" onClick={inspect} loading={loading} className="ml-auto">Inspect</Button>
-      </div>
-
-      {!result && !loading && (
-        <EmptyState icon="🖼️" title="Image Asset Inspector" description="Inspect all images on the current page — dimensions, alt text, lazy loading, and optimization issues." action={<Button onClick={inspect}>Inspect Page</Button>} />
-      )}
-      {loading && <LoadingState message="Inspecting images..." />}
-
-      {result && !selected && (
-        <>
-          <div className="grid grid-cols-4 gap-1 p-2 border-b border-[var(--border)]">
-            {[['Total', result.totalCount], ['Missing Alt', result.missingAltCount], ['Lazy', result.lazyCount], ['Issues', result.issues.length]].map(([l, v]) => (
-              <div key={l as string} className="p-1.5 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)] text-center">
-                <div className="text-sm font-bold" style={{ color: (l === 'Missing Alt' || l === 'Issues') && (v as number) > 0 ? '#EF4444' : 'var(--accent)' }}>{String(v)}</div>
-                <div className="text-xs text-[var(--text-tertiary)]">{l}</div>
+      {/* Gradient header */}
+      <div style={{ background: 'linear-gradient(135deg, #B45309 0%, #D97706 100%)' }} className="px-4 pt-4 pb-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shadow-sm">🖼</div>
+            <div>
+              <h1 className="text-white font-bold text-base leading-tight">ImageInspect</h1>
+              <p className="text-amber-200 text-xs">Image audit & analysis</p>
+            </div>
+          </div>
+          <button onClick={runInspect} disabled={loading}
+            className="h-8 px-3 text-xs font-medium rounded-xl bg-white/20 text-white hover:bg-white/30 disabled:opacity-50 transition-colors">
+            {loading ? '…' : result ? '↻ Re-scan' : '▶ Scan Page'}
+          </button>
+        </div>
+        {result && (
+          <div className="grid grid-cols-4 gap-1.5">
+            {[
+              { label: 'Total', value: images.length, color: 'white' },
+              { label: 'No Alt', value: missingAlt, color: missingAlt > 0 ? '#FCA5A5' : '#86EFAC' },
+              { label: 'Lazy', value: lazyLoaded, color: '#FDE68A' },
+              { label: 'Issues', value: totalIssues, color: totalIssues > 0 ? '#FCA5A5' : '#86EFAC' },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-white/15 rounded-xl p-2 text-center">
+                <p className="text-sm font-bold" style={{ color: stat.color }}>{stat.value}</p>
+                <p className="text-amber-200 text-xs">{stat.label}</p>
               </div>
             ))}
           </div>
+        )}
+      </div>
 
-          {result.issues.length > 0 && (
-            <div className="px-2 py-1 border-b border-[var(--border)] space-y-0.5">
-              {result.issues.map((issue, i) => (
-                <div key={i} className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"><span>⚠</span>{issue}</div>
+      {!result && !loading ? (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="text-center">
+            <div className="text-5xl mb-3 opacity-30">🖼</div>
+            <p className="text-sm font-medium text-[var(--text-secondary)]">Click "Scan Page" to inspect all images</p>
+          </div>
+        </div>
+      ) : loading ? (
+        <div className="flex-1 flex items-center justify-center"><LoadingState message="Scanning images…" /></div>
+      ) : selected ? (
+        <div className="flex-1 overflow-y-auto p-3">
+          <button onClick={() => setSelected(null)} className="flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-amber-600 mb-3 transition-colors">
+            ← Back to list
+          </button>
+          {selected.src && (
+            <img src={selected.src} alt={selected.alt} className="w-full max-h-40 object-contain rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] mb-3" />
+          )}
+          <div className="bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] p-3 space-y-2">
+            {[
+              ['Alt text', selected.alt || <span className="text-red-400 italic">Missing</span>],
+              ['Natural size', `${fmt(selected.naturalWidth)} × ${fmt(selected.naturalHeight)} px`],
+              ['Display size', `${fmt(selected.displayWidth)} × ${fmt(selected.displayHeight)} px`],
+              ['Lazy loading', selected.loading],
+              ['Format', selected.format],
+              ['srcset', selected.srcset || 'None'],
+            ].map(([label, value], i) => (
+              <div key={i} className="flex items-start gap-2 text-xs">
+                <span className="text-[var(--text-secondary)] w-24 flex-shrink-0">{label}</span>
+                <span className="text-[var(--text-primary)] flex-1 break-all">{value}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3">
+            <p className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 truncate">{selected.src}</p>
+            <div className="flex gap-2">
+              <button onClick={() => navigator.clipboard.writeText(selected.src).then(() => show('URL copied!', 'success'))}
+                className="flex-1 h-8 text-xs font-medium rounded-xl border border-[var(--border)] text-[var(--text-primary)] hover:border-amber-400 transition-colors">Copy URL</button>
+              <a href={selected.src} target="_blank" rel="noreferrer"
+                className="flex-1 h-8 text-xs font-medium rounded-xl bg-amber-500 text-white hover:bg-amber-600 transition-colors flex items-center justify-center">Open</a>
+            </div>
+          </div>
+          {selected.issues.length > 0 && (
+            <div className="mt-3 space-y-1.5">
+              {selected.issues.map((issue, i) => (
+                <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs text-red-600 dark:text-red-400">
+                  <span>⚠</span> {issue}
+                </div>
               ))}
             </div>
           )}
-
-          <div className="flex items-center gap-2 p-2 border-b border-[var(--border)]">
-            <SearchInput value={search} onChange={setSearch} placeholder="Filter by src or alt..." />
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)} className="text-xs h-8 px-2 bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg text-[var(--text-primary)]">
-              <option value="order">Order</option>
-              <option value="size">Size</option>
-              <option value="name">Name</option>
-            </select>
-            <label className="flex items-center gap-1 cursor-pointer">
-              <Toggle checked={showMissingAlt} onChange={setShowMissingAlt} />
-              <span className="text-xs text-[var(--text-secondary)] whitespace-nowrap">No alt</span>
-            </label>
-          </div>
-
-          <div className="overflow-y-auto" style={{ maxHeight: 320 }}>
-            {filtered.length === 0 ? (
-              <EmptyState icon="🖼️" title="No images found" description="No images match your filter." />
-            ) : filtered.map((img, i) => (
-              <div key={i} onClick={() => setSelected(img)} className="flex items-center gap-2 p-2 border-b border-[var(--border)] hover:bg-[var(--bg-secondary)] cursor-pointer">
-                <div className="w-10 h-10 shrink-0 bg-[var(--bg-secondary)] rounded border border-[var(--border)] flex items-center justify-center overflow-hidden">
-                  {img.src ? <img src={img.src} alt="" className="max-w-full max-h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} /> : <span className="text-lg">🖼️</span>}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">{getFilename(img.src) || '(no src)'}</p>
-                  <p className="text-xs text-[var(--text-tertiary)]">{formatDimensions(img.naturalWidth, img.naturalHeight)}</p>
-                  <div className="flex gap-1 mt-0.5 flex-wrap">
-                    {!img.hasAlt && <Badge variant="error">no alt</Badge>}
-                    {img.isLazy && <Badge variant="default">lazy</Badge>}
-                    {img.srcset && <Badge variant="success">srcset</Badge>}
-                    {img.naturalWidth > img.displayWidth * 2 && img.naturalWidth > 0 && <Badge variant="warning">oversized</Badge>}
-                  </div>
-                </div>
-                <span className="text-xs text-[var(--text-tertiary)]">›</span>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-hidden flex flex-col">
+          {/* Filter bar */}
+          <div className="px-3 pt-2 pb-2 space-y-2 border-b border-[var(--border)]">
+            <SearchInput value={search} onChange={setSearch} placeholder="Filter by src, alt, format…" />
+            <div className="flex items-center justify-between">
+              <div className="flex gap-1">
+                {(['order', 'size', 'name'] as const).map((s) => (
+                  <button key={s} onClick={() => setSortBy(s)}
+                    className={`h-6 px-2 text-xs rounded-lg capitalize transition-colors ${sortBy === s ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 font-medium' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'}`}>
+                    {s}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {result && selected && (
-        <div className="p-3 overflow-y-auto" style={{ maxHeight: 440 }}>
-          <button onClick={() => setSelected(null)} className="text-xs text-[var(--accent)] mb-2 flex items-center gap-1">‹ Back to list</button>
-          <div className="w-full h-32 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)] flex items-center justify-center mb-3 overflow-hidden">
-            {selected.src ? <img src={selected.src} alt={selected.alt} className="max-w-full max-h-full object-contain" /> : <span className="text-3xl">🖼️</span>}
-          </div>
-          {[
-            ['File', getFilename(selected.src)],
-            ['Natural size', formatDimensions(selected.naturalWidth, selected.naturalHeight)],
-            ['Display size', formatDimensions(selected.displayWidth, selected.displayHeight)],
-            ['Alt text', selected.hasAlt ? (selected.alt || '(empty — decorative)') : '⚠ Missing alt attribute'],
-            ['Loading', selected.loading],
-            ['Decoding', selected.decoding],
-            ['Fetch priority', selected.fetchPriority],
-            ['srcset', selected.srcset ? `${selected.srcset.split(',').length} sources` : 'None'],
-            ['sizes', selected.sizes || 'None'],
-          ].map(([l, v]) => (
-            <div key={l as string} className="flex items-start gap-2 py-1.5 border-b border-[var(--border)] last:border-0">
-              <span className="text-xs text-[var(--text-tertiary)] w-28 shrink-0">{l}</span>
-              <span className="text-xs text-[var(--text-primary)] flex-1 break-all">{v}</span>
+              <Toggle checked={showMissingAlt} onChange={setShowMissingAlt} label="Missing alt only" labelClassName="text-xs text-[var(--text-secondary)]" />
             </div>
-          ))}
-          <div className="flex gap-2 mt-3">
-            <Button size="sm" variant="secondary" onClick={() => copyToClipboard(selected.src).then(() => show('URL copied!', 'success'))}>Copy URL</Button>
-            {selected.alt && <Button size="sm" variant="secondary" onClick={() => copyToClipboard(selected.alt).then(() => show('Alt copied!', 'success'))}>Copy Alt</Button>}
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+            {filtered.length === 0 ? (
+              <EmptyState title="No images match" description="Try adjusting your filters." />
+            ) : (
+              filtered.map((img, i) => (
+                <button key={i} onClick={() => setSelected(img)}
+                  className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] hover:border-amber-300 transition-colors text-left">
+                  {img.src ? (
+                    <img src={img.src} alt="" className="h-11 w-14 object-cover rounded-lg flex-shrink-0 border border-[var(--border)] bg-[var(--bg-primary)]" />
+                  ) : (
+                    <div className="h-11 w-14 flex items-center justify-center rounded-lg bg-[var(--bg-primary)] border border-[var(--border)] flex-shrink-0 text-lg">🖼</div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-[var(--text-primary)] truncate">{img.alt || <span className="text-red-400 italic">No alt text</span>}</p>
+                    <p className="text-xs text-[var(--text-tertiary)] mt-0.5 truncate">{img.src.split('/').pop()?.slice(0, 40)}</p>
+                    <div className="flex gap-1 mt-1">
+                      <span className="text-[10px] bg-[var(--bg-primary)] border border-[var(--border)] rounded px-1 text-[var(--text-secondary)]">{img.format}</span>
+                      <span className="text-[10px] text-[var(--text-tertiary)]">{fmt(img.naturalWidth)}×{fmt(img.naturalHeight)}</span>
+                      {img.loading === 'lazy' && <span className="text-[10px] bg-blue-50 text-blue-500 dark:bg-blue-900/30 rounded px-1">lazy</span>}
+                      {img.issues.length > 0 && <span className="text-[10px] bg-red-50 text-red-500 dark:bg-red-900/30 rounded px-1">⚠ {img.issues.length}</span>}
+                    </div>
+                  </div>
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
     </div>
   )
 }
-
-export default function App() { return <ToastProvider><AppInner /></ToastProvider> }
