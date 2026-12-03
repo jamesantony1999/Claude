@@ -126,121 +126,124 @@ export default function App() {
     !search || c.label.toLowerCase().includes(search.toLowerCase())
   )
 
+  const fromUnit = catDef.units.find((u) => u.id === fromUnitId)
+  const toUnit = catDef.units.find((u) => u.id === toUnitId)
+
   return (
-    <div className="flex flex-col h-full bg-[var(--bg-primary)]">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">C</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">ConvertNow</span>
-        <div className="ml-auto flex gap-1">
-          <button
-            onClick={() => setTab('convert')}
-            className={`px-2.5 py-1 text-xs rounded-md transition-colors ${tab === 'convert' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}
-          >Convert</button>
-          <button
-            onClick={() => setTab('history')}
-            className={`px-2.5 py-1 text-xs rounded-md transition-colors ${tab === 'history' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}
-          >History</button>
+    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 380, minHeight: 520 }}>
+      {/* Gradient header */}
+      <div style={{ background: 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)' }} className="px-4 pt-4 pb-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shadow-sm">⇄</div>
+            <div>
+              <h1 className="text-white font-bold text-base leading-tight">ConvertNow</h1>
+              <p className="text-green-100 text-xs">Unit converter</p>
+            </div>
+          </div>
+          <div className="flex gap-1 bg-white/15 rounded-lg p-0.5">
+            {(['convert', 'history'] as const).map((t) => (
+              <button key={t} onClick={() => setTab(t)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all capitalize ${tab === t ? 'bg-white text-green-700 shadow-sm' : 'text-white hover:bg-white/10'}`}>
+                {t}
+              </button>
+            ))}
+          </div>
         </div>
+        {/* Category icon strip */}
+        {tab === 'convert' && (
+          <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-none">
+            {CATEGORIES.slice(0, 7).map((cat) => (
+              <button key={cat.id} onClick={() => handleChangeCategory(cat.id)}
+                className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all flex-shrink-0 ${category === cat.id ? 'bg-white text-green-700 font-semibold shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'}`}>
+                <span className="text-sm">{cat.icon}</span>
+                <span className="text-[10px]">{cat.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {tab === 'convert' ? (
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-3 border-b border-[var(--border)]">
-            <input
-              placeholder="Search categories..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-7 px-2.5 text-xs bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] mb-2"
-            />
-            <div className="grid grid-cols-4 gap-1">
-              {filteredCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => handleChangeCategory(cat.id)}
-                  className={`flex flex-col items-center gap-0.5 p-1.5 rounded-lg text-xs transition-colors ${
-                    category === cat.id
-                      ? 'bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/30'
-                      : 'hover:bg-[var(--bg-tertiary)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  <span className="text-base">{cat.icon}</span>
-                  <span className="leading-tight text-center">{cat.label}</span>
+        <div className="flex-1 p-4 space-y-4">
+          {/* Show all categories in scrollable grid */}
+          {CATEGORIES.length > 7 && (
+            <div className="grid grid-cols-5 gap-1">
+              {CATEGORIES.slice(7).map((cat) => (
+                <button key={cat.id} onClick={() => handleChangeCategory(cat.id)}
+                  className={`flex flex-col items-center gap-0.5 p-1.5 rounded-lg text-xs transition-colors ${category === cat.id ? 'bg-green-50 text-green-700 border border-green-200' : 'hover:bg-[var(--bg-secondary)] text-[var(--text-secondary)]'}`}>
+                  <span className="text-sm">{cat.icon}</span>
+                  <span className="text-[10px] text-center leading-tight">{cat.label}</span>
                 </button>
               ))}
             </div>
+          )}
+
+          {/* Conversion card */}
+          <div className="bg-[var(--bg-secondary)] rounded-2xl border border-[var(--border)] overflow-hidden shadow-sm">
+            {/* From */}
+            <div className="p-3 border-b border-[var(--border)]">
+              <label className="text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wide mb-1.5 block">From</label>
+              <div className="flex gap-2">
+                <input type="number" value={inputValue} onChange={(e) => setInputValue(e.target.value)}
+                  className="flex-1 h-11 px-3 text-xl font-semibold bg-transparent border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 text-[var(--text-primary)]"
+                  placeholder="0" />
+                <select value={fromUnitId} onChange={(e) => setFromUnitId(e.target.value)}
+                  className="w-32 h-11 px-2 text-sm bg-[var(--bg-primary)] border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 text-[var(--text-primary)]">
+                  {unitOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+              </div>
+            </div>
+
+            {/* Swap button */}
+            <div className="relative flex justify-center py-0 border-b border-[var(--border)]">
+              <button onClick={handleSwap}
+                className="absolute -top-4 h-8 w-8 flex items-center justify-center rounded-full bg-green-500 text-white shadow-md hover:bg-green-600 transition-colors text-sm font-bold z-10">
+                ⇅
+              </button>
+              <div className="h-0" />
+            </div>
+
+            {/* To */}
+            <div className="p-3 pt-5">
+              <label className="text-xs font-medium text-[var(--text-tertiary)] uppercase tracking-wide mb-1.5 block">To</label>
+              <div className="flex gap-2">
+                <div className="flex-1 h-11 px-3 text-xl font-bold bg-green-50 border border-green-200 rounded-xl flex items-center text-green-700 dark:bg-green-900/20 dark:border-green-800 dark:text-green-300">
+                  {result || <span className="text-green-300 font-normal text-base">—</span>}
+                </div>
+                <select value={toUnitId} onChange={(e) => setToUnitId(e.target.value)}
+                  className="w-32 h-11 px-2 text-sm bg-[var(--bg-primary)] border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 text-[var(--text-primary)]">
+                  {unitOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+              </div>
+            </div>
           </div>
 
-          <div className="p-4 space-y-3">
-            <div className="space-y-2">
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <label className="text-xs text-[var(--text-secondary)] mb-1 block">From</label>
-                  <input
-                    type="number"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    className="w-full h-10 px-3 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)]"
-                    placeholder="Enter value"
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className="text-xs text-[var(--text-secondary)] mb-1 block">Unit</label>
-                  <select
-                    value={fromUnitId}
-                    onChange={(e) => setFromUnitId(e.target.value)}
-                    className="w-full h-10 px-2 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)]"
-                  >
-                    {unitOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                  </select>
-                </div>
-              </div>
+          {/* Formula line */}
+          {result && (
+            <p className="text-center text-xs text-[var(--text-tertiary)]">
+              1 {fromUnit?.symbol} = {roundTo(convert(1, fromUnitId, toUnitId, category), 6)} {toUnit?.symbol}
+            </p>
+          )}
 
-              <div className="flex justify-center">
-                <button
-                  onClick={handleSwap}
-                  className="h-7 w-7 flex items-center justify-center rounded-full bg-[var(--bg-tertiary)] hover:bg-[var(--accent)] hover:text-white text-[var(--text-secondary)] transition-colors text-sm"
-                  aria-label="Swap units"
-                >⇅</button>
-              </div>
+          {/* Precision + actions */}
+          <div className="flex items-center gap-3">
+            <label className="text-xs text-[var(--text-secondary)] whitespace-nowrap">Precision</label>
+            <input type="range" min={0} max={10} value={precision}
+              onChange={(e) => setPrecision(Number(e.target.value))}
+              className="flex-1 accent-green-500" />
+            <span className="text-xs font-semibold text-[var(--text-primary)] w-5 text-center">{precision}</span>
+          </div>
 
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <label className="text-xs text-[var(--text-secondary)] mb-1 block">To</label>
-                  <div className="w-full h-10 px-3 text-sm bg-[var(--bg-tertiary)] border border-[var(--border)] rounded-lg flex items-center font-medium text-[var(--text-primary)]">
-                    {result || '—'}
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <label className="text-xs text-[var(--text-secondary)] mb-1 block">Unit</label>
-                  <select
-                    value={toUnitId}
-                    onChange={(e) => setToUnitId(e.target.value)}
-                    className="w-full h-10 px-2 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)]"
-                  >
-                    {unitOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-[var(--text-secondary)] whitespace-nowrap">Precision</label>
-              <input
-                type="range" min={0} max={10} value={precision}
-                onChange={(e) => setPrecision(Number(e.target.value))}
-                className="flex-1 accent-[var(--accent)]"
-              />
-              <span className="text-xs font-medium text-[var(--text-primary)] w-4">{precision}</span>
-            </div>
-
-            <div className="flex gap-2">
-              <button onClick={handleCopy} className="flex-1 h-8 text-xs rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">
-                Copy Result
-              </button>
-              <button onClick={handleSaveHistory} className="flex-1 h-8 text-xs rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition-opacity">
-                Save
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button onClick={handleCopy} disabled={!result}
+              className="flex-1 h-9 text-sm font-medium rounded-xl border-2 border-[var(--border)] hover:border-green-500 text-[var(--text-secondary)] hover:text-green-600 transition-colors disabled:opacity-40">
+              Copy
+            </button>
+            <button onClick={handleSaveHistory} disabled={!result}
+              className="flex-1 h-9 text-sm font-semibold rounded-xl bg-green-500 text-white hover:bg-green-600 transition-colors shadow-sm disabled:opacity-40">
+              Save to History
+            </button>
           </div>
         </div>
       ) : (
@@ -251,32 +254,30 @@ export default function App() {
             <div className="space-y-1.5">
               {history.map((entry) => {
                 const cat = CATEGORIES.find((c) => c.id === entry.category)
-                const fromUnit = cat?.units.find((u) => u.id === entry.fromUnit)
-                const toUnit = cat?.units.find((u) => u.id === entry.toUnit)
+                const fU = cat?.units.find((u) => u.id === entry.fromUnit)
+                const tU = cat?.units.find((u) => u.id === entry.toUnit)
                 return (
-                  <div key={entry.id} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border)]">
-                    <div>
-                      <p className="text-xs font-medium text-[var(--text-primary)]">
-                        {entry.fromValue} {fromUnit?.symbol} → {roundTo(entry.toValue, 4)} {toUnit?.symbol}
-                      </p>
-                      <p className="text-xs text-[var(--text-tertiary)]">{cat?.label}</p>
+                  <div key={entry.id} className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] hover:border-green-300 transition-colors">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">{cat?.icon}</span>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">
+                          {entry.fromValue} {fU?.symbol} → {roundTo(entry.toValue, 4)} {tU?.symbol}
+                        </p>
+                        <p className="text-xs text-[var(--text-tertiary)]">{cat?.label} · {new Date(entry.timestamp).toLocaleDateString()}</p>
+                      </div>
                     </div>
-                    <button
-                      onClick={() => copyToClipboard(`${entry.fromValue} ${fromUnit?.symbol} = ${roundTo(entry.toValue, 4)} ${toUnit?.symbol}`).then(() => show('Copied!', 'success'))}
-                      className="text-xs text-[var(--text-tertiary)] hover:text-[var(--accent)] transition-colors px-1"
-                    >Copy</button>
+                    <button onClick={() => copyToClipboard(`${entry.fromValue} ${fU?.symbol} = ${roundTo(entry.toValue, 4)} ${tU?.symbol}`).then(() => show('Copied!', 'success'))}
+                      className="text-xs text-[var(--text-tertiary)] hover:text-green-600 transition-colors px-2 py-1 rounded-lg hover:bg-green-50">
+                      Copy
+                    </button>
                   </div>
                 )
               })}
-              <button
-                onClick={async () => {
-                  setHistory([])
-                  const data = await loadData()
-                  await saveData({ ...data, history: [] })
-                  show('History cleared', 'info')
-                }}
-                className="w-full h-7 text-xs text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-              >Clear History</button>
+              <button onClick={async () => { setHistory([]); const data = await loadData(); await saveData({ ...data, history: [] }); show('History cleared', 'info') }}
+                className="w-full h-8 text-xs text-red-500 hover:bg-red-50 rounded-xl transition-colors mt-2">
+                Clear All History
+              </button>
             </div>
           )}
         </div>
