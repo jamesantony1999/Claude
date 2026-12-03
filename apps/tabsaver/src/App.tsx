@@ -1,16 +1,22 @@
-import React, { useState, useEffect, useMemo } from 'react'
-import { ToastProvider, useToast } from '@bu/hooks'
+import React, { useState, useEffect } from 'react'
+import { useToast } from '@bu/hooks'
 import { Button, Input, SearchInput, EmptyState, Badge, ConfirmDialog, LoadingState } from '@bu/ui'
 import { storageGet, storageSet } from '@bu/storage'
-import { downloadText } from '@bu/utils'
-import { createSession, searchSessions, exportSessionsJSON, importSessionsJSON, getTotalTabs } from './sessions'
-import type { Session, SavedWindow, SavedTab } from './sessions'
 
-const SESSIONS_KEY = 'ts-sessions'
+interface TabInfo { url: string; title: string; favIconUrl?: string }
+interface Session { id: string; name: string; tabs: TabInfo[]; savedAt: number }
 
-function AppInner() {
+export default function App() {
   const { show } = useToast()
-  const [sessions, setSessions] = useState<Session[]>([])
+  const [sessions, setSessionsState] = useState<Session[]>([])
+  useEffect(() => { storageGet<Session[]>('tabsaver-sessions').then((v) => setSessionsState(v ?? [])) }, [])
+  function setSessions(update: Session[] | ((prev: Session[]) => Session[])) {
+    setSessionsState((prev) => {
+      const next = typeof update === 'function' ? (update as (p: Session[]) => Session[])(prev) : update
+      storageSet('tabsaver-sessions', next)
+      return next
+    })
+  }
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState<'sessions' | 'save'>('sessions')
   const [sessionName, setSessionName] = useState('')
@@ -18,123 +24,207 @@ function AppInner() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
-  useEffect(() => { storageGet<Session[]>(SESSIONS_KEY).then((s) => s && setSessions(s)) }, [])
-
-  const saveSessions = async (ss: Session[]) => { setSessions(ss); await storageSet(SESSIONS_KEY, ss) }
-  const filtered = useMemo(() => searchSessions(search, sessions), [search, sessions])
-
-  const saveCurrentSession = async () => {
+  async function saveCurrentTabs() {
     if (!sessionName.trim()) { show('Enter a session name', 'error'); return }
     setLoading(true)
     try {
-      const chromeTabs = await chrome.tabs.query({})
-      const windowMap = new Map<number, SavedTab[]>()
-      for (const t of chromeTabs) {
-        const wid = t.windowId ?? 0
-        if (!windowMap.has(wid)) windowMap.set(wid, [])
-        windowMap.get(wid)!.push({ url: t.url ?? '', title: t.title ?? '', favIconUrl: t.favIconUrl, pinned: t.pinned ?? false })
-      }
-      const windows: SavedWindow[] = Array.from(windowMap.entries()).map(([id, tabs]) => ({ id: String(id), tabs }))
-      const session = createSession(sessionName.trim(), windows)
-      await saveSessions([session, ...sessions])
+      const tabs = await chrome.tabs.query({ currentWindow: true })
+      const tabInfos: TabInfo[] = tabs.filter((t) => t.url).map((t) => ({ url: t.url!, title: t.title || t.url!, favIconUrl: t.favIconUrl }))
+      if (tabInfos.length === 0) { show('No tabs to save', 'error'); return }
+      const session: Session = { id: Date.now().toString(36), name: sessionName.trim(), tabs: tabInfos, savedAt: Date.now() }
+      setSessions([session, ...sessions])
       setSessionName('')
       setTab('sessions')
-      show(`Session saved (${session.tabCount} tabs)`, 'success')
-    } catch { show('Failed to read tabs', 'error') }
-    setLoading(false)
+      show(`Saved ${tabInfos.length} tabs`, 'success')
+    } catch {
+      show('Could not read tabs', 'error')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const restoreSession = async (session: Session) => {
+  async function restoreSession(session: Session, newWindow = false) {
     try {
-      const allTabs = session.windows.flatMap((w) => w.tabs)
-      if (allTabs.length === 0) { show('No tabs to restore', 'info'); return }
-      await chrome.windows.create({ url: allTabs.map((t) => t.url).filter(Boolean) })
-      show(`Restored ${allTabs.length} tabs`, 'success')
-    } catch { show('Failed to restore session', 'error') }
+      if (newWindow) {
+        await chrome.windows.create({ url: session.tabs[0].url })
+        for (const t of session.tabs.slice(1)) await chrome.tabs.create({ url: t.url })
+      } else {
+        for (const t of session.tabs) await chrome.tabs.create({ url: t.url })
+      }
+      show(`Opened ${session.tabs.length} tabs`, 'success')
+    } catch {
+      show('Could not restore session', 'error')
+    }
   }
 
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return
-    const text = await file.text()
-    const imported = importSessionsJSON(text)
-    if (!imported) { show('Invalid file', 'error'); return }
-    await saveSessions([...sessions, ...imported])
-    show(`Imported ${imported.length} sessions`, 'success')
+  function deleteSession(id: string) {
+    setSessions(sessions.filter((s) => s.id !== id))
+    setDeleteId(null)
+    show('Session deleted', 'info')
   }
+
+  function exportSession(session: Session) {
+    const blob = new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `${session.name.replace(/\s+/g, '-')}.json`
+    a.click()
+  }
+
+  async function importSession() {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.json'
+    input.onchange = async () => {
+      const file = input.files?.[0]
+      if (!file) return
+      try {
+        const text = await file.text()
+        const data = JSON.parse(text) as Session
+        if (!data.name || !Array.isArray(data.tabs)) throw new Error('Invalid format')
+        const imported: Session = { ...data, id: Date.now().toString(36), savedAt: Date.now() }
+        setSessions([imported, ...sessions])
+        show(`Imported "${data.name}"`, 'success')
+      } catch {
+        show('Invalid session file', 'error')
+      }
+    }
+    input.click()
+  }
+
+  const filtered = sessions.filter((s) => !search || s.name.toLowerCase().includes(search.toLowerCase()))
+
+  const TABS = [
+    { id: 'sessions', label: 'Sessions', icon: '💾' },
+    { id: 'save', label: 'Save Current', icon: '➕' },
+  ] as const
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 400, minHeight: 460 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg flex items-center justify-center text-white text-sm font-bold" style={{ background: 'var(--accent)' }}>T</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">TabSaver</span>
-        <span className="ml-auto text-xs text-[var(--text-tertiary)]">{sessions.length} sessions · {getTotalTabs(sessions)} tabs</span>
-      </div>
-
-      <div className="flex border-b border-[var(--border)]">
-        {(['sessions', 'save'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-2 text-xs font-medium border-b-2 transition-colors capitalize ${tab === t ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-transparent text-[var(--text-secondary)]'}`}>
-            {t === 'save' ? 'Save Current' : t}
-          </button>
-        ))}
-        <button onClick={() => downloadText(exportSessionsJSON(sessions), 'tabsaver-backup.json', 'application/json')}
-          className="px-3 py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]" title="Export">⬇ Export</button>
-        <label className="px-3 py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer" title="Import">
-          ⬆ Import<input type="file" accept=".json" className="hidden" onChange={handleImport} />
-        </label>
-      </div>
-
-      {tab === 'save' && (
-        <div className="p-3 space-y-2">
-          <Input label="Session name" value={sessionName} onChange={(e) => setSessionName(e.target.value)} placeholder="Morning research, Work setup..." />
-          <Button onClick={saveCurrentSession} loading={loading} className="w-full">Save All Open Tabs</Button>
-          <p className="text-xs text-[var(--text-tertiary)]">Saves all tabs across all windows as a named session you can restore later.</p>
-        </div>
-      )}
-
-      {tab === 'sessions' && (
-        <div className="flex flex-col">
-          <div className="p-2 border-b border-[var(--border)]">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search sessions..." />
+    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 380, minHeight: 460 }}>
+      {/* Gradient header */}
+      <div style={{ background: 'linear-gradient(135deg, #0F766E 0%, #0D9488 100%)' }} className="px-4 pt-4 pb-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shadow-sm">📑</div>
+            <div>
+              <h1 className="text-white font-bold text-base leading-tight">TabSaver</h1>
+              <p className="text-teal-200 text-xs">Save & restore tab sessions</p>
+            </div>
           </div>
-          <div className="overflow-y-auto" style={{ maxHeight: 360 }}>
-            {filtered.length === 0 ? (
-              <EmptyState icon="💾" title="No saved sessions" description="Save your current tabs as a session to restore them later." action={<Button size="sm" onClick={() => setTab('save')}>Save Session</Button>} />
-            ) : filtered.map((s) => (
-              <div key={s.id} className="border-b border-[var(--border)]">
-                <div className="flex items-center gap-2 p-2 hover:bg-[var(--bg-secondary)]">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">{s.name}</p>
-                    <p className="text-xs text-[var(--text-tertiary)]">{s.tabCount} tabs · {new Date(s.createdAt).toLocaleDateString()}</p>
+          <div className="bg-white/15 rounded-xl px-2.5 py-1 text-center">
+            <span className="text-white font-bold text-sm">{sessions.length}</span>
+            <p className="text-teal-200 text-xs leading-none">sessions</p>
+          </div>
+        </div>
+        <div className="flex gap-1">
+          {TABS.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)}
+              className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs transition-all ${tab === t.id ? 'bg-white text-teal-700 font-semibold shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'}`}>
+              <span>{t.icon}</span>
+              <span>{t.label}</span>
+            </button>
+          ))}
+          <button onClick={importSession}
+            className="ml-auto flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-white/15 text-white hover:bg-white/25 transition-all">
+            ↑ Import
+          </button>
+        </div>
+      </div>
+
+      {tab === 'sessions' ? (
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search sessions…" />
+          {filtered.length === 0 ? (
+            <EmptyState title={search ? 'No matches' : 'No sessions saved'} description={search ? 'Try a different search.' : 'Switch to "Save Current" to save your tabs.'} />
+          ) : (
+            filtered.map((session) => (
+              <div key={session.id} className="rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] overflow-hidden hover:border-teal-300 transition-colors">
+                <div className="p-3">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{session.name}</p>
+                      <p className="text-xs text-[var(--text-tertiary)] mt-0.5">{session.tabs.length} tabs · {new Date(session.savedAt).toLocaleString()}</p>
+                    </div>
+                    <div className="flex gap-1">
+                      <button onClick={() => setExpandedId(expandedId === session.id ? null : session.id)}
+                        className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-[var(--bg-primary)] text-[var(--text-tertiary)] text-xs transition-colors">
+                        {expandedId === session.id ? '▲' : '▼'}
+                      </button>
+                      <button onClick={() => exportSession(session)}
+                        className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-[var(--bg-primary)] text-[var(--text-tertiary)] text-xs transition-colors">
+                        ↓
+                      </button>
+                      <button onClick={() => setDeleteId(session.id)}
+                        className="h-7 w-7 flex items-center justify-center rounded-lg hover:bg-red-50 text-red-400 text-xs transition-colors">
+                        ✕
+                      </button>
+                    </div>
                   </div>
-                  <button onClick={() => setExpandedId(expandedId === s.id ? null : s.id)} className="text-xs text-[var(--text-secondary)]">{expandedId === s.id ? '▲' : '▼'}</button>
-                  <Button size="sm" onClick={() => restoreSession(s)}>Restore</Button>
-                  <button onClick={() => setDeleteId(s.id)} className="text-xs text-red-500">🗑️</button>
+                  <div className="flex gap-1.5">
+                    <button onClick={() => restoreSession(session)}
+                      className="flex-1 h-7 text-xs font-semibold rounded-lg bg-teal-500 text-white hover:bg-teal-600 transition-colors">
+                      Open in Current
+                    </button>
+                    <button onClick={() => restoreSession(session, true)}
+                      className="flex-1 h-7 text-xs font-medium rounded-lg border border-[var(--border)] text-[var(--text-primary)] hover:border-teal-400 transition-colors">
+                      New Window
+                    </button>
+                  </div>
                 </div>
-                {expandedId === s.id && (
-                  <div className="px-3 pb-2 max-h-40 overflow-y-auto">
-                    {s.windows.map((w, wi) => (
-                      <div key={w.id}>
-                        {s.windows.length > 1 && <p className="text-xs text-[var(--text-tertiary)] mt-1">Window {wi + 1}</p>}
-                        {w.tabs.map((t, ti) => (
-                          <div key={ti} className="flex items-center gap-1.5 py-0.5">
-                            {t.favIconUrl ? <img src={t.favIconUrl} className="w-3 h-3" alt="" /> : <span className="w-3 h-3 text-xs">🌐</span>}
-                            <span className="text-xs text-[var(--text-secondary)] truncate">{t.title || t.url}</span>
-                          </div>
-                        ))}
+                {expandedId === session.id && (
+                  <div className="border-t border-[var(--border)] px-3 py-2 space-y-1 max-h-40 overflow-y-auto">
+                    {session.tabs.map((t, i) => (
+                      <div key={i} className="flex items-center gap-2 py-0.5">
+                        {t.favIconUrl ? <img src={t.favIconUrl} alt="" className="h-4 w-4 rounded flex-shrink-0" /> : <span className="h-4 w-4 flex-shrink-0 text-xs flex items-center justify-center text-[var(--text-tertiary)]">🔗</span>}
+                        <span className="text-xs text-[var(--text-secondary)] truncate">{t.title}</span>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
-            ))}
+            ))
+          )}
+        </div>
+      ) : (
+        <div className="p-4 space-y-4">
+          <div>
+            <label className="text-xs font-medium text-[var(--text-secondary)] mb-1.5 block">Session name</label>
+            <input
+              type="text"
+              value={sessionName}
+              onChange={(e) => setSessionName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentTabs() }}
+              className="w-full h-10 px-3 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
+              placeholder='e.g. "Morning research", "Project X"'
+            />
           </div>
+
+          <div className="p-3 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl">
+            <p className="text-xs text-teal-700 dark:text-teal-300 leading-relaxed">
+              All currently open tabs in this window will be saved to this session. You can restore them later from the Sessions tab.
+            </p>
+          </div>
+
+          <button
+            onClick={saveCurrentTabs}
+            disabled={loading || !sessionName.trim()}
+            className="w-full h-11 text-sm font-semibold rounded-xl bg-teal-500 text-white hover:bg-teal-600 disabled:opacity-50 transition-colors shadow-sm flex items-center justify-center gap-2">
+            {loading ? '…' : '💾 Save All Tabs as Session'}
+          </button>
         </div>
       )}
 
-      <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={() => deleteId && saveSessions(sessions.filter((s) => s.id !== deleteId)).then(() => show('Deleted', 'info'))} title="Delete Session" message="Remove this session? This cannot be undone." confirmLabel="Delete" danger />
+      {deleteId && (
+        <ConfirmDialog
+          title="Delete Session"
+          message={`Delete "${sessions.find((s) => s.id === deleteId)?.name}"? This cannot be undone.`}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          onConfirm={() => deleteSession(deleteId)}
+          onCancel={() => setDeleteId(null)}
+          variant="danger"
+        />
+      )}
     </div>
   )
 }
-
-export default function App() { return <ToastProvider><AppInner /></ToastProvider> }
