@@ -12,6 +12,12 @@ export default defineConfig({
     action: { default_title: 'FocusGuard' },
     side_panel: { default_path: 'sidepanel.html' },
     web_accessible_resources: [{ resources: ['blocked.html'], matches: ['<all_urls>'] }],
+    icons: {
+      '16': 'icons/16.png',
+      '32': 'icons/32.png',
+      '48': 'icons/48.png',
+      '128': 'icons/128.png',
+    },
   },
   vite: () => ({
     resolve: {
