@@ -1,197 +1,127 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useToast } from '@bu/hooks'
-import { Button, Badge, EmptyState, SearchInput } from '@bu/ui'
 import { copyToClipboard } from '@bu/utils'
 import { storageGet, storageSet } from '@bu/storage'
 
-interface HistoryEntry {
-  id: string
-  text: string
-  wordCount: number
-  charCount: number
-  timestamp: number
-  label: string
-}
+const BLUE = '#2563EB'
 
-interface Stats {
-  words: number
-  chars: number
-  charsNoSpaces: number
-  sentences: number
-  paragraphs: number
-  readingTime: number
-  speakingTime: number
-  avgWordLength: number
-  uniqueWords: number
-}
+interface HistoryEntry { id: string; text: string; wordCount: number; charCount: number; timestamp: number; label: string }
+interface Stats { words: number; chars: number; charsNoSpaces: number; sentences: number; paragraphs: number; readingTime: number; speakingTime: number; avgWordLength: number; uniqueWords: number }
 
 function computeStats(text: string): Stats {
   const words = text.trim() ? text.trim().split(/\s+/) : []
-  const sentences = text.split(/[.!?]+/).filter((s) => s.trim().length > 0)
-  const paragraphs = text.split(/\n\s*\n/).filter((p) => p.trim().length > 0)
-  const uniqueWords = new Set(words.map((w) => w.toLowerCase().replace(/[^a-z]/g, ''))).size
-  const totalWordLen = words.reduce((sum, w) => sum + w.replace(/[^a-zA-Z]/g, '').length, 0)
   return {
-    words: words.length,
-    chars: text.length,
-    charsNoSpaces: text.replace(/\s/g, '').length,
-    sentences: sentences.length,
-    paragraphs: paragraphs.length,
-    readingTime: Math.ceil(words.length / 238),
-    speakingTime: Math.ceil(words.length / 150),
-    avgWordLength: words.length ? parseFloat((totalWordLen / words.length).toFixed(1)) : 0,
-    uniqueWords,
+    words: words.length, chars: text.length, charsNoSpaces: text.replace(/\s/g,'').length,
+    sentences: text.split(/[.!?]+/).filter((s) => s.trim()).length,
+    paragraphs: text.split(/\n\s*\n/).filter((p) => p.trim()).length,
+    readingTime: Math.ceil(words.length/238), speakingTime: Math.ceil(words.length/150),
+    avgWordLength: words.length ? parseFloat((words.reduce((s,w)=>s+w.replace(/[^a-zA-Z]/g,'').length,0)/words.length).toFixed(1)) : 0,
+    uniqueWords: new Set(words.map((w)=>w.toLowerCase().replace(/[^a-z]/g,''))).size,
   }
 }
-
-interface KeywordEntry { word: string; count: number; density: number }
-function computeKeywords(text: string): KeywordEntry[] {
-  const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'not', 'with', 'it', 'this', 'that', 'be', 'as', 'by', 'from', 'up', 'do', 'if'])
-  const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/[^a-z]/g, '')).filter((w) => w.length > 2 && !stopWords.has(w))
-  const counts: Record<string, number> = {}
-  words.forEach((w) => { counts[w] = (counts[w] ?? 0) + 1 })
-  return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([word, count]) => ({ word, count, density: parseFloat(((count / words.length) * 100).toFixed(2)) }))
+function computeKeywords(text: string) {
+  const stop = new Set(['the','a','an','is','are','was','were','in','on','at','to','for','of','and','or','but','not','with','it','this','that','be','as','by','from','up','do','if'])
+  const words = text.toLowerCase().split(/\s+/).map((w)=>w.replace(/[^a-z]/g,'')).filter((w)=>w.length>2&&!stop.has(w))
+  const counts: Record<string,number> = {}; words.forEach((w)=>{counts[w]=(counts[w]??0)+1})
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([word,count])=>({word,count,density:parseFloat(((count/words.length)*100).toFixed(2))}))
 }
-
 const PLATFORMS = [
-  { name: 'Twitter / X', limit: 280, icon: '𝕏' },
-  { name: 'LinkedIn Post', limit: 3000, icon: 'in' },
-  { name: 'Instagram Caption', limit: 2200, icon: '📸' },
-  { name: 'Facebook Post', limit: 63206, icon: 'f' },
-  { name: 'Meta Ad', limit: 125, icon: '📢' },
-  { name: 'Google Ad Headline', limit: 30, icon: 'G' },
-  { name: 'YouTube Title', limit: 100, icon: '▶' },
-  { name: 'SMS', limit: 160, icon: '💬' },
-  { name: 'Email Subject', limit: 60, icon: '✉' },
+  {name:'Twitter / X',limit:280,icon:'𝕏'},{name:'LinkedIn Post',limit:3000,icon:'in'},
+  {name:'Instagram Caption',limit:2200,icon:'📸'},{name:'Facebook Post',limit:63206,icon:'f'},
+  {name:'Meta Ad',limit:125,icon:'📢'},{name:'Google Ad Headline',limit:30,icon:'G'},
+  {name:'YouTube Title',limit:100,icon:'▶'},{name:'SMS',limit:160,icon:'💬'},{name:'Email Subject',limit:60,icon:'✉'},
 ]
-
-function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
-  return (
-    <div className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-3 text-center hover:border-violet-300 transition-colors">
-      <p className="text-lg font-bold text-[var(--text-primary)] leading-tight">{value}</p>
-      <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-tight">{label}</p>
-      {sub && <p className="text-xs text-violet-500 mt-0.5">{sub}</p>}
-    </div>
-  )
-}
 
 export default function App() {
   const { show } = useToast()
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<'analyze' | 'keywords' | 'social' | 'history'>('analyze')
+  const [tab, setTab] = useState<'analyze'|'keywords'|'social'|'history'>('analyze')
   const [history, setHistoryState] = useState<HistoryEntry[]>([])
-  useEffect(() => { storageGet<HistoryEntry[]>('wcp-history').then((v) => setHistoryState(v ?? [])) }, [])
-  function setHistory(update: HistoryEntry[] | ((prev: HistoryEntry[]) => HistoryEntry[])) {
-    setHistoryState((prev) => {
-      const next = typeof update === 'function' ? (update as (p: HistoryEntry[]) => HistoryEntry[])(prev) : update
-      storageSet('wcp-history', next)
-      return next
-    })
+
+  useEffect(() => { storageGet<HistoryEntry[]>('wcp-history').then((v)=>setHistoryState(v??[])) }, [])
+  function setHistory(update: HistoryEntry[]|((p:HistoryEntry[])=>HistoryEntry[])) {
+    setHistoryState((prev) => { const next = typeof update==='function'?(update as (p:HistoryEntry[])=>HistoryEntry[])(prev):update; storageSet('wcp-history',next); return next })
   }
 
-  const stats = useMemo(() => computeStats(text), [text])
-  const keywords = useMemo(() => computeKeywords(text), [text])
-
+  const stats = useMemo(()=>computeStats(text),[text])
+  const keywords = useMemo(()=>computeKeywords(text),[text])
   const seoIssues: string[] = []
-  if (stats.words < 300) seoIssues.push('Under 300 words — too short for most SEO')
-  if (stats.words > 2500) seoIssues.push('Over 2500 words — consider splitting')
-  if (stats.sentences > 0 && stats.words / stats.sentences > 25) seoIssues.push('Average sentence too long (>25 words)')
-  if (keywords.length > 0 && keywords[0].density > 5) seoIssues.push(`"${keywords[0].word}" used too often (${keywords[0].density}%)`)
+  if (stats.words<300) seoIssues.push('Under 300 words — too short for SEO')
+  if (keywords.length>0&&keywords[0].density>5) seoIssues.push(`"${keywords[0].word}" used too often (${keywords[0].density}%)`)
+  if (stats.words>0&&stats.sentences>0&&stats.words/stats.sentences>25) seoIssues.push('Average sentence too long (>25 words)')
 
   function saveHistory() {
     if (!text.trim()) return
-    const entry: HistoryEntry = { id: Date.now().toString(36), text, wordCount: stats.words, charCount: stats.chars, timestamp: Date.now(), label: text.slice(0, 40) + (text.length > 40 ? '…' : '') }
-    setHistory([entry, ...history].slice(0, 20))
-    show('Saved to history', 'success')
+    const entry: HistoryEntry = {id:Date.now().toString(36),text,wordCount:stats.words,charCount:stats.chars,timestamp:Date.now(),label:text.slice(0,40)+(text.length>40?'…':'')}
+    setHistory([entry,...history].slice(0,20)); show('Saved!','success')
   }
-
-  const filteredHistory = history.filter((h) => !search || h.label.toLowerCase().includes(search.toLowerCase()))
-
-  const TABS = [
-    { id: 'analyze', label: 'Analyze', icon: '📊' },
-    { id: 'keywords', label: 'Keywords', icon: '🔑' },
-    { id: 'social', label: 'Social', icon: '📱' },
-    { id: 'history', label: 'History', icon: '🕐', badge: history.length },
-  ] as const
+  const filteredHistory = history.filter((h)=>!search||h.label.toLowerCase().includes(search.toLowerCase()))
+  const TABS = [{id:'analyze',label:'Analyze',icon:'📊'},{id:'keywords',label:'Keywords',icon:'🔑'},{id:'social',label:'Social',icon:'📱'},{id:'history',label:'History',icon:'🕐'}] as const
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 420, minHeight: 480 }}>
-      {/* Gradient header */}
-      <div style={{ background: 'linear-gradient(135deg, #7C3AED 0%, #9333EA 100%)' }} className="px-4 pt-4 pb-4">
-        <div className="flex items-center gap-2.5 mb-3">
-          <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shadow-sm">📝</div>
+    <div style={{width:420,minHeight:480,background:'#fff',fontFamily:'-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',display:'flex',flexDirection:'column'}}>
+      {/* Header */}
+      <div style={{padding:'16px 16px 0',borderBottom:'1px solid #E8ECF4'}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+          <div style={{width:36,height:36,borderRadius:10,background:'#EBF3FF',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}}>📝</div>
           <div>
-            <h1 className="text-white font-bold text-base leading-tight">WordCounter Pro</h1>
-            <p className="text-purple-200 text-xs">Text analysis & SEO checker</p>
+            <div style={{fontSize:15,fontWeight:700,color:'#111827'}}>WordCounter Pro</div>
+            <div style={{fontSize:11,color:'#6B7280'}}>Text Analysis & SEO</div>
           </div>
-          {text && (
-            <div className="ml-auto bg-white/15 rounded-lg px-2 py-1">
-              <span className="text-white text-sm font-bold">{stats.words.toLocaleString()}</span>
-              <span className="text-purple-200 text-xs ml-1">words</span>
-            </div>
-          )}
+          {text && <div style={{marginLeft:'auto',background:'#EBF3FF',borderRadius:8,padding:'4px 10px',fontSize:13,fontWeight:700,color:BLUE}}>{stats.words.toLocaleString()} words</div>}
         </div>
-        <div className="flex gap-1">
-          {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id as typeof tab)}
-              className={`relative flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs flex-shrink-0 transition-all ${tab === t.id ? 'bg-white text-purple-700 font-semibold shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'}`}>
-              <span>{t.icon}</span>
-              <span className="hidden sm:inline">{t.label}</span>
-              {'badge' in t && t.badge > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-purple-400 text-white text-[9px] rounded-full flex items-center justify-center font-bold">{t.badge}</span>
-              )}
+        <div style={{display:'flex'}}>
+          {TABS.map((t)=>(
+            <button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,height:36,fontSize:12,fontWeight:tab===t.id?600:400,color:tab===t.id?BLUE:'#6B7280',background:'none',border:'none',cursor:'pointer',borderBottom:tab===t.id?`2px solid ${BLUE}`:'2px solid transparent',display:'flex',alignItems:'center',justifyContent:'center',gap:4}}>
+              <span>{t.icon}</span><span style={{display:'none'}}>{t.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {tab === 'analyze' && (
-        <div className="flex-1 p-3 space-y-3">
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="w-full h-28 p-3 text-sm bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
-            placeholder="Paste or type your text here…" />
-          <div className="grid grid-cols-3 gap-2">
-            <StatCard label="Words" value={stats.words.toLocaleString()} />
-            <StatCard label="Characters" value={stats.chars.toLocaleString()} />
-            <StatCard label="No Spaces" value={stats.charsNoSpaces.toLocaleString()} />
-            <StatCard label="Sentences" value={stats.sentences} />
-            <StatCard label="Paragraphs" value={stats.paragraphs} />
-            <StatCard label="Unique Words" value={stats.uniqueWords} />
-            <StatCard label="Reading Time" value={`${stats.readingTime} min`} sub="~238 wpm" />
-            <StatCard label="Speaking Time" value={`${stats.speakingTime} min`} sub="~150 wpm" />
-            <StatCard label="Avg Word Len" value={`${stats.avgWordLength} ch`} />
+      {tab==='analyze' && (
+        <div style={{flex:1,padding:16,display:'flex',flexDirection:'column',gap:12}}>
+          <textarea value={text} onChange={(e)=>setText(e.target.value)} placeholder="Paste or type your text here…"
+            style={{width:'100%',height:100,padding:12,fontSize:13,border:'1.5px solid #E8ECF4',borderRadius:10,resize:'none',outline:'none',color:'#111827',background:'#F8FAFC',boxSizing:'border-box',fontFamily:'inherit'}} />
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8}}>
+            {[['Words',stats.words.toLocaleString()],['Characters',stats.chars.toLocaleString()],['No Spaces',stats.charsNoSpaces.toLocaleString()],['Sentences',stats.sentences],['Paragraphs',stats.paragraphs],['Unique Words',stats.uniqueWords],['Reading Time',`${stats.readingTime} min`],['Speaking Time',`${stats.speakingTime} min`],['Avg Word Len',`${stats.avgWordLength} ch`]].map(([label,value])=>(
+              <div key={String(label)} style={{background:'#F8FAFC',border:'1px solid #E8ECF4',borderRadius:10,padding:10,textAlign:'center'}}>
+                <div style={{fontSize:16,fontWeight:700,color:'#111827'}}>{value}</div>
+                <div style={{fontSize:10,color:'#6B7280',marginTop:2}}>{label}</div>
+              </div>
+            ))}
           </div>
-          {seoIssues.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 dark:bg-amber-900/20 dark:border-amber-800">
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1.5">⚠ SEO Suggestions</p>
-              {seoIssues.map((issue, i) => <p key={i} className="text-xs text-amber-600 dark:text-amber-400">• {issue}</p>)}
+          {seoIssues.length>0 && (
+            <div style={{background:'#FFFBEB',border:'1px solid #FDE68A',borderRadius:10,padding:10}}>
+              <div style={{fontSize:12,fontWeight:600,color:'#D97706',marginBottom:4}}>⚠ SEO Suggestions</div>
+              {seoIssues.map((issue,i)=><div key={i} style={{fontSize:11,color:'#92400E'}}>• {issue}</div>)}
             </div>
           )}
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => copyToClipboard(`Words: ${stats.words} | Chars: ${stats.chars} | Reading: ${stats.readingTime} min`).then(() => show('Copied!', 'success'))}>Copy Stats</Button>
-            <Button size="sm" onClick={saveHistory}>Save to History</Button>
+          <div style={{display:'flex',gap:8}}>
+            <button onClick={()=>copyToClipboard(`Words: ${stats.words} | Chars: ${stats.chars} | Reading: ${stats.readingTime} min`).then(()=>show('Copied!','success'))}
+              style={{flex:1,height:38,fontSize:12,fontWeight:500,border:`1.5px solid ${BLUE}`,borderRadius:8,background:'#fff',color:BLUE,cursor:'pointer'}}>Copy Stats</button>
+            <button onClick={saveHistory}
+              style={{flex:1,height:38,fontSize:12,fontWeight:600,border:'none',borderRadius:8,background:BLUE,color:'#fff',cursor:'pointer'}}>Save to History</button>
           </div>
         </div>
       )}
 
-      {tab === 'keywords' && (
-        <div className="flex-1 p-3">
-          {keywords.length === 0 ? (
-            <EmptyState title="No text" description="Enter text in the Analyze tab first." />
+      {tab==='keywords' && (
+        <div style={{flex:1,padding:16}}>
+          {keywords.length===0 ? (
+            <div style={{textAlign:'center',padding:'40px 0',color:'#9CA3AF'}}><div style={{fontSize:13,fontWeight:600,color:'#6B7280'}}>Enter text in Analyze tab first</div></div>
           ) : (
-            <div className="space-y-1.5">
-              <p className="text-xs text-[var(--text-tertiary)] mb-2">Top {keywords.length} keywords (stop words excluded)</p>
-              {keywords.map((kw) => (
-                <div key={kw.word} className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-[var(--text-primary)] w-28 truncate">{kw.word}</span>
-                  <div className="flex-1 h-2 bg-[var(--bg-secondary)] rounded-full overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${Math.min((kw.count / keywords[0].count) * 100, 100)}%`, background: 'linear-gradient(90deg, #7C3AED, #9333EA)' }} />
+            <div style={{display:'flex',flexDirection:'column',gap:8}}>
+              <div style={{fontSize:12,color:'#6B7280',marginBottom:4}}>Top {keywords.length} keywords (stop words excluded)</div>
+              {keywords.map((kw)=>(
+                <div key={kw.word} style={{display:'flex',alignItems:'center',gap:8}}>
+                  <span style={{fontSize:12,fontWeight:500,color:'#111827',width:90,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{kw.word}</span>
+                  <div style={{flex:1,height:8,background:'#F0F7FF',borderRadius:4,overflow:'hidden'}}>
+                    <div style={{height:'100%',background:BLUE,borderRadius:4,width:`${Math.min((kw.count/keywords[0].count)*100,100)}%`}} />
                   </div>
-                  <span className="text-xs text-[var(--text-secondary)] w-8 text-right">{kw.count}×</span>
-                  <span className="text-xs text-purple-500 w-10 text-right">{kw.density}%</span>
+                  <span style={{fontSize:11,color:'#6B7280',width:24,textAlign:'right'}}>{kw.count}×</span>
+                  <span style={{fontSize:11,color:BLUE,width:36,textAlign:'right'}}>{kw.density}%</span>
                 </div>
               ))}
             </div>
@@ -199,24 +129,22 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'social' && (
-        <div className="flex-1 p-3 space-y-1.5">
-          <p className="text-xs text-[var(--text-tertiary)] mb-2">Character count: {stats.chars}</p>
-          {PLATFORMS.map((p) => {
-            const used = stats.chars
-            const over = used > p.limit
-            const pct = Math.min((used / p.limit) * 100, 100)
+      {tab==='social' && (
+        <div style={{flex:1,padding:16,display:'flex',flexDirection:'column',gap:6}}>
+          <div style={{fontSize:12,color:'#6B7280',marginBottom:4}}>Character count: {stats.chars}</div>
+          {PLATFORMS.map((p)=>{
+            const over=stats.chars>p.limit, pct=Math.min((stats.chars/p.limit)*100,100)
             return (
-              <div key={p.name} className={`p-2.5 rounded-xl border transition-colors ${over ? 'border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-800' : 'border-[var(--border)] bg-[var(--bg-secondary)]'}`}>
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-mono bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded px-1">{p.icon}</span>
-                    <span className="text-xs font-medium text-[var(--text-primary)]">{p.name}</span>
+              <div key={p.name} style={{padding:'8px 10px',borderRadius:8,border:`1px solid ${over?'#FECACA':'#E8ECF4'}`,background:over?'#FFF5F5':'#F8FAFC'}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                  <div style={{display:'flex',alignItems:'center',gap:6}}>
+                    <span style={{fontSize:11,fontFamily:'monospace',background:'#EBF3FF',color:BLUE,borderRadius:4,padding:'1px 4px'}}>{p.icon}</span>
+                    <span style={{fontSize:12,fontWeight:500,color:'#111827'}}>{p.name}</span>
                   </div>
-                  <span className={`text-xs font-semibold ${over ? 'text-red-500' : 'text-[var(--text-secondary)]'}`}>{used}/{p.limit}{over ? ` (+${used - p.limit})` : ''}</span>
+                  <span style={{fontSize:12,fontWeight:600,color:over?'#EF4444':'#6B7280'}}>{stats.chars}/{p.limit}{over?` (+${stats.chars-p.limit})`:''}</span>
                 </div>
-                <div className="h-1.5 bg-[var(--bg-primary)] rounded-full overflow-hidden">
-                  <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: over ? '#EF4444' : 'linear-gradient(90deg, #7C3AED, #9333EA)' }} />
+                <div style={{height:4,background:'#E8ECF4',borderRadius:2,overflow:'hidden'}}>
+                  <div style={{height:'100%',background:over?'#EF4444':BLUE,width:`${pct}%`,transition:'width .3s',borderRadius:2}} />
                 </div>
               </div>
             )
@@ -224,24 +152,22 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'history' && (
-        <div className="flex-1 p-3">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search history…" className="mb-2" />
-          {filteredHistory.length === 0 ? (
-            <EmptyState title="No history" description="Save analyzed text to see it here." />
+      {tab==='history' && (
+        <div style={{flex:1,padding:12}}>
+          <input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search history…"
+            style={{width:'100%',height:36,padding:'0 12px',fontSize:13,border:'1.5px solid #E8ECF4',borderRadius:8,background:'#F8FAFC',outline:'none',color:'#111827',boxSizing:'border-box',marginBottom:10}} />
+          {filteredHistory.length===0 ? (
+            <div style={{textAlign:'center',padding:'30px 0',color:'#9CA3AF'}}><div style={{fontSize:13,fontWeight:600,color:'#6B7280'}}>No history yet</div></div>
           ) : (
-            <div className="space-y-1.5">
-              {filteredHistory.map((h) => (
-                <div key={h.id} className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border)] hover:border-purple-300 transition-colors cursor-pointer" onClick={() => { setText(h.text); setTab('analyze') }}>
-                  <p className="text-xs font-medium text-[var(--text-primary)] truncate">{h.label}</p>
-                  <div className="flex gap-2 mt-1">
-                    <span className="text-xs text-[var(--text-tertiary)]">{h.wordCount} words</span>
-                    <span className="text-xs text-[var(--text-tertiary)]">·</span>
-                    <span className="text-xs text-[var(--text-tertiary)]">{new Date(h.timestamp).toLocaleDateString()}</span>
-                  </div>
+            <div style={{display:'flex',flexDirection:'column',gap:6}}>
+              {filteredHistory.map((h)=>(
+                <div key={h.id} onClick={()=>{setText(h.text);setTab('analyze')}}
+                  style={{padding:'10px 12px',borderRadius:8,background:'#F8FAFC',border:'1px solid #E8ECF4',cursor:'pointer'}}>
+                  <div style={{fontSize:12,fontWeight:600,color:'#111827',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{h.label}</div>
+                  <div style={{fontSize:11,color:'#9CA3AF',marginTop:2}}>{h.wordCount} words · {new Date(h.timestamp).toLocaleDateString()}</div>
                 </div>
               ))}
-              <Button size="sm" variant="secondary" fullWidth onClick={() => { setHistory([]); show('History cleared', 'info') }}>Clear History</Button>
+              <button onClick={()=>{setHistory([]);show('Cleared','info')}} style={{height:32,fontSize:12,color:'#EF4444',background:'none',border:'1px solid #FEE2E2',borderRadius:8,cursor:'pointer',marginTop:4}}>Clear History</button>
             </div>
           )}
         </div>
