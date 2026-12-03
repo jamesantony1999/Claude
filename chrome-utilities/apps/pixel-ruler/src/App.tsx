@@ -1,10 +1,23 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useToast } from '@chrome-utils/ui'
+import { copyToClipboard } from '@chrome-utils/utilities'
+import { getHistory, saveHistory, searchHistory, measurementToCSS, measurementSummary } from './history'
+import type { Measurement } from './history'
 
 export default function App() {
   const { show } = useToast()
   const [active, setActive] = useState(false)
   const [mode, setMode] = useState<'element' | 'distance'>('element')
+  const [tab, setTab] = useState<'measure' | 'history'>('measure')
+  const [history, setHistoryState] = useState<Measurement[]>([])
+  const [search, setSearch] = useState('')
+  const [expanded, setExpanded] = useState<string | null>(null)
+
+  useEffect(() => {
+    getHistory().then(setHistoryState)
+  }, [])
+
+  const filteredHistory = useMemo(() => searchHistory(search, history), [search, history])
 
   async function toggleRuler() {
     if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
@@ -12,18 +25,18 @@ export default function App() {
       return
     }
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (!tab?.id) { show('No active tab', 'error'); return }
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!activeTab?.id) { show('No active tab', 'error'); return }
 
       if (active) {
         await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: { tabId: activeTab.id },
           func: stopRuler,
         })
         setActive(false)
       } else {
         await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: { tabId: activeTab.id },
           func: startRuler,
           args: [mode],
         })
@@ -35,58 +48,148 @@ export default function App() {
     }
   }
 
+  async function deleteEntry(id: string) {
+    const updated = history.filter((m) => m.id !== id)
+    setHistoryState(updated)
+    await saveHistory(updated)
+  }
+
+  async function clearHistory() {
+    setHistoryState([])
+    await saveHistory([])
+    show('History cleared', 'info')
+  }
+
+  function copy(label: string, value: string) {
+    copyToClipboard(value).then((ok) => show(ok ? `${label} copied!` : 'Copy failed', ok ? 'success' : 'error'))
+  }
+
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 320, minHeight: 300 }}>
+    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 340, minHeight: 320 }}>
       <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
         <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">P</div>
         <span className="text-sm font-semibold text-[var(--text-primary)]">PixelRuler</span>
-      </div>
-
-      <div className="p-4 space-y-3">
-        <div className="grid grid-cols-2 gap-2">
-          {(['element', 'distance'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`p-3 rounded-xl border text-left transition-colors ${mode === m ? 'border-[var(--accent)] bg-[var(--accent)]/5' : 'border-[var(--border)] hover:border-[var(--accent)]/50'}`}
-            >
-              <div className="text-xl mb-1">{m === 'element' ? '⬛' : '↔️'}</div>
-              <p className={`text-xs font-medium ${mode === m ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}`}>
-                {m === 'element' ? 'Element' : 'Distance'}
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {m === 'element' ? 'Hover to measure elements' : 'Click two points to measure'}
-              </p>
+        <div className="ml-auto flex gap-1">
+          {(['measure', 'history'] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)}
+              className={`px-2.5 py-1 text-xs rounded-md transition-colors capitalize ${tab === t ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}>
+              {t === 'history' ? `History (${history.length})` : t}
             </button>
           ))}
         </div>
-
-        <button
-          onClick={toggleRuler}
-          className={`w-full h-10 text-sm font-medium rounded-xl transition-all ${active
-            ? 'bg-red-500 text-white hover:bg-red-600'
-            : 'bg-[var(--accent)] text-white hover:opacity-90'}`}
-        >
-          {active ? '⬛ Stop Measuring' : '📐 Start Measuring'}
-        </button>
-
-        <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] space-y-1.5">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">How to use</p>
-          <ul className="text-xs text-[var(--text-secondary)] space-y-1">
-            <li>• {mode === 'element' ? 'Hover over any element to see its dimensions' : 'Click first point, then click second point'}</li>
-            <li>• Press <kbd className="px-1 py-0.5 bg-[var(--bg-tertiary)] rounded text-xs">Esc</kbd> to stop</li>
-            <li>• Measurements are in CSS pixels</li>
-          </ul>
-        </div>
-
-        <div className="text-xs text-[var(--text-tertiary)] text-center">
-          Note: Measurements show CSS pixels, not physical pixels. Device pixel ratio may differ.
-        </div>
       </div>
+
+      {tab === 'measure' ? (
+        <div className="p-4 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            {(['element', 'distance'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`p-3 rounded-xl border text-left transition-colors ${mode === m ? 'border-[var(--accent)] bg-[var(--accent)]/5' : 'border-[var(--border)] hover:border-[var(--accent)]/50'}`}
+              >
+                <div className="text-xl mb-1">{m === 'element' ? '⬛' : '↔️'}</div>
+                <p className={`text-xs font-medium ${mode === m ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}`}>
+                  {m === 'element' ? 'Element' : 'Distance'}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {m === 'element' ? 'Hover to measure elements' : 'Click two points to measure'}
+                </p>
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={toggleRuler}
+            className={`w-full h-10 text-sm font-medium rounded-xl transition-all ${active
+              ? 'bg-red-500 text-white hover:bg-red-600'
+              : 'bg-[var(--accent)] text-white hover:opacity-90'}`}
+          >
+            {active ? '⬛ Stop Measuring' : '📐 Start Measuring'}
+          </button>
+
+          <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] space-y-1.5">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">How to use</p>
+            <ul className="text-xs text-[var(--text-secondary)] space-y-1">
+              <li>• {mode === 'element' ? 'Hover over any element to see its dimensions, click to save it to History' : 'Click first point, then click second point to save the measurement'}</li>
+              <li>• Press <kbd className="px-1 py-0.5 bg-[var(--bg-tertiary)] rounded text-xs">Esc</kbd> to stop</li>
+              <li>• Measurements are in CSS pixels</li>
+            </ul>
+          </div>
+
+          <div className="text-xs text-[var(--text-tertiary)] text-center">
+            Note: Measurements show CSS pixels, not physical pixels. Device pixel ratio may differ.
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          <div className="p-2 border-b border-[var(--border)]">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by selector, tag, or page..."
+              className="w-full h-7 px-2.5 text-xs bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="flex-1 overflow-y-auto p-2" style={{ maxHeight: 360 }}>
+            {filteredHistory.length === 0 ? (
+              <div className="text-center py-8 text-xs text-[var(--text-tertiary)]">
+                {history.length === 0 ? 'No measurements saved yet. Click an element while measuring to save it here.' : 'No matches.'}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {filteredHistory.map((m) => (
+                  <div key={m.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)]">
+                    <button
+                      onClick={() => setExpanded(expanded === m.id ? null : m.id)}
+                      className="w-full flex items-center justify-between p-2 text-left"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-mono text-[var(--text-primary)] truncate">
+                          {m.mode === 'element' ? (m.selector || m.tagName) : 'Distance measurement'}
+                        </p>
+                        <p className="text-xs text-[var(--text-tertiary)]">{measurementSummary(m)}</p>
+                      </div>
+                      <span className="text-xs text-[var(--text-tertiary)] shrink-0">{expanded === m.id ? '▲' : '▼'}</span>
+                    </button>
+                    {expanded === m.id && (
+                      <div className="px-2 pb-2 space-y-1.5">
+                        <p className="text-xs text-[var(--text-tertiary)] truncate">{m.url}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {m.selector && (
+                            <button onClick={() => copy('Selector', m.selector!)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy Selector</button>
+                          )}
+                          {m.xpath && (
+                            <button onClick={() => copy('XPath', m.xpath!)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy XPath</button>
+                          )}
+                          {m.rect && (
+                            <button onClick={() => copy('Dimensions', `${m.rect!.width}×${m.rect!.height}px`)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy Dimensions</button>
+                          )}
+                          {m.mode === 'element' && (
+                            <button onClick={() => copy('CSS', measurementToCSS(m))} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy CSS</button>
+                          )}
+                          <button onClick={() => copy('JSON', JSON.stringify(m, null, 2))} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy JSON</button>
+                          <button onClick={() => deleteEntry(m.id)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded text-red-500 hover:bg-red-50 ml-auto">Delete</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <button onClick={clearHistory} className="w-full h-7 text-xs text-red-500 hover:bg-red-50 rounded-lg">
+                  Clear History
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
+// Injected into the page via chrome.scripting.executeScript — runs in an
+// isolated world, so it must be fully self-contained (no imports/closures
+// over module scope besides its own `mode` argument).
 function startRuler(mode: string) {
   if ((window as any).__pixelrulerActive) return
   ;(window as any).__pixelrulerActive = true
@@ -117,6 +220,57 @@ function startRuler(mode: string) {
   document.body.appendChild(distLine)
 
   let firstPoint: { x: number; y: number } | null = null
+  let hoveredElement: Element | null = null
+
+  function cssSelector(target: Element): string {
+    if (target.id) return '#' + CSS.escape(target.id)
+    const path: string[] = []
+    let node: Element | null = target
+    let depth = 0
+    while (node && node.nodeType === 1 && depth < 6) {
+      let part = node.tagName.toLowerCase()
+      if (node.classList.length > 0) {
+        part += '.' + Array.from(node.classList).slice(0, 2).map((c) => CSS.escape(c)).join('.')
+      }
+      const parent: Element | null = node.parentElement
+      if (parent) {
+        const siblings = Array.from(parent.children).filter((c) => c.tagName === node!.tagName)
+        if (siblings.length > 1) {
+          part += `:nth-of-type(${siblings.indexOf(node) + 1})`
+        }
+      }
+      path.unshift(part)
+      if (node.id) break
+      node = parent
+      depth++
+    }
+    return path.join(' > ')
+  }
+
+  function xPath(target: Element): string {
+    const parts: string[] = []
+    let node: Element | null = target
+    while (node && node.nodeType === 1) {
+      let index = 1
+      let sib = node.previousElementSibling
+      while (sib) {
+        if (sib.tagName === node.tagName) index++
+        sib = sib.previousElementSibling
+      }
+      parts.unshift(`${node.tagName.toLowerCase()}[${index}]`)
+      node = node.parentElement
+    }
+    return '/' + parts.join('/')
+  }
+
+  function flashSavedFeedback(x: number, y: number) {
+    const badge = document.createElement('div')
+    badge.textContent = '✓ Saved to PixelRuler history'
+    badge.style.cssText = `position:fixed;left:${x + 15}px;top:${y + 15}px;z-index:2147483647;background:#10B981;color:#fff;font-family:system-ui,sans-serif;font-size:11px;padding:4px 8px;border-radius:6px;pointer-events:none;transition:opacity 400ms;`
+    document.body.appendChild(badge)
+    setTimeout(() => { badge.style.opacity = '0' }, 700)
+    setTimeout(() => badge.remove(), 1100)
+  }
 
   function showTooltip(x: number, y: number, text: string) {
     tooltip.textContent = text
@@ -133,6 +287,7 @@ function startRuler(mode: string) {
       const el = document.elementFromPoint(e.clientX, e.clientY)
       overlay.style.pointerEvents = 'all'
       if (!el || el === overlay || el === tooltip || el === highlight) return
+      hoveredElement = el
 
       const rect = el.getBoundingClientRect()
       const cs = window.getComputedStyle(el)
@@ -148,7 +303,7 @@ function startRuler(mode: string) {
         `${Math.round(rect.width)}×${Math.round(rect.height)}px | ` +
         `m:${Math.round(parseFloat(cs.marginTop))} ${Math.round(parseFloat(cs.marginRight))} ${Math.round(parseFloat(cs.marginBottom))} ${Math.round(parseFloat(cs.marginLeft))} | ` +
         `p:${Math.round(parseFloat(cs.paddingTop))} ${Math.round(parseFloat(cs.paddingRight))} ${Math.round(parseFloat(cs.paddingBottom))} ${Math.round(parseFloat(cs.paddingLeft))} | ` +
-        `DPR:${dpr}`
+        `DPR:${dpr} | click to save`
       )
     } else {
       if (firstPoint) {
@@ -175,19 +330,61 @@ function startRuler(mode: string) {
   function onClick(e: MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
-    if (mode === 'distance') {
-      if (!firstPoint) {
-        firstPoint = { x: e.clientX, y: e.clientY }
-        const dot = document.createElement('div')
-        dot.className = '__pixelruler-dot'
-        dot.style.cssText = `position:fixed;left:${e.clientX - 4}px;top:${e.clientY - 4}px;width:8px;height:8px;border-radius:50%;background:#F59E0B;z-index:2147483647;pointer-events:none;`
-        document.body.appendChild(dot)
-      } else {
-        firstPoint = null
-        for (const dot of document.querySelectorAll('.__pixelruler-dot')) dot.remove()
-        const ctx = distLine.getContext('2d')!
-        ctx.clearRect(0, 0, distLine.width, distLine.height)
+
+    if (mode === 'element') {
+      if (!hoveredElement) return
+      const el = hoveredElement
+      const rect = el.getBoundingClientRect()
+      const cs = window.getComputedStyle(el)
+      const data = {
+        url: location.href,
+        mode: 'element' as const,
+        tagName: el.tagName.toLowerCase(),
+        selector: cssSelector(el),
+        xpath: xPath(el),
+        rect: { width: Math.round(rect.width), height: Math.round(rect.height) },
+        margin: [
+          Math.round(parseFloat(cs.marginTop)), Math.round(parseFloat(cs.marginRight)),
+          Math.round(parseFloat(cs.marginBottom)), Math.round(parseFloat(cs.marginLeft)),
+        ] as [number, number, number, number],
+        padding: [
+          Math.round(parseFloat(cs.paddingTop)), Math.round(parseFloat(cs.paddingRight)),
+          Math.round(parseFloat(cs.paddingBottom)), Math.round(parseFloat(cs.paddingLeft)),
+        ] as [number, number, number, number],
+        color: cs.color,
+        backgroundColor: cs.backgroundColor,
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
       }
+      chrome.runtime.sendMessage({ type: 'pixelruler-save-measurement', data })
+      flashSavedFeedback(e.clientX, e.clientY)
+      return
+    }
+
+    if (!firstPoint) {
+      firstPoint = { x: e.clientX, y: e.clientY }
+      const dot = document.createElement('div')
+      dot.className = '__pixelruler-dot'
+      dot.style.cssText = `position:fixed;left:${e.clientX - 4}px;top:${e.clientY - 4}px;width:8px;height:8px;border-radius:50%;background:#F59E0B;z-index:2147483647;pointer-events:none;`
+      document.body.appendChild(dot)
+    } else {
+      const dx = e.clientX - firstPoint.x
+      const dy = e.clientY - firstPoint.y
+      const dist = Math.round(Math.sqrt(dx * dx + dy * dy))
+      chrome.runtime.sendMessage({
+        type: 'pixelruler-save-measurement',
+        data: {
+          url: location.href,
+          mode: 'distance' as const,
+          distance: { dx: Math.round(Math.abs(dx)), dy: Math.round(Math.abs(dy)), dist },
+        },
+      })
+      flashSavedFeedback(e.clientX, e.clientY)
+
+      firstPoint = null
+      for (const dot of document.querySelectorAll('.__pixelruler-dot')) dot.remove()
+      const ctx = distLine.getContext('2d')!
+      ctx.clearRect(0, 0, distLine.width, distLine.height)
     }
   }
 

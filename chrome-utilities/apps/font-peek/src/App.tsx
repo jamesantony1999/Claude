@@ -61,13 +61,13 @@ export default function App() {
       if (!tab?.id) { show('No active tab', 'error'); return }
       if (inspecting) {
         await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: { tabId: tab.id, allFrames: true },
           func: stopInspection,
         })
         setInspecting(false)
       } else {
         await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
+          target: { tabId: tab.id, allFrames: true },
           func: startInspection,
         })
         setInspecting(true)
@@ -264,9 +264,23 @@ function startInspection() {
     'position:fixed;z-index:2147483646;pointer-events:none;background:rgba(139,92,246,0.15);border:2px solid #8B5CF6;border-radius:3px;transition:all 80ms;display:none;'
   document.body.appendChild(highlight)
 
+  // document.elementFromPoint stops at the host of an open shadow root
+  // rather than the real element rendered inside it; walk into nested
+  // open shadow roots so hover/click report the actual node under the
+  // cursor, not just its shadow host (e.g. many web-component widgets).
+  function resolveDeepElement(x: number, y: number): Element | null {
+    let el = document.elementFromPoint(x, y)
+    while (el?.shadowRoot) {
+      const inner = el.shadowRoot.elementFromPoint(x, y)
+      if (!inner || inner === el) break
+      el = inner
+    }
+    return el
+  }
+
   function onMouseMove(e: MouseEvent) {
     overlay.style.pointerEvents = 'none'
-    const el = document.elementFromPoint(e.clientX, e.clientY)
+    const el = resolveDeepElement(e.clientX, e.clientY)
     overlay.style.pointerEvents = 'auto'
     if (!el || el === overlay || el === highlight) return
     const rect = el.getBoundingClientRect()
@@ -281,7 +295,7 @@ function startInspection() {
     e.preventDefault()
     e.stopPropagation()
     overlay.style.pointerEvents = 'none'
-    const el = document.elementFromPoint(e.clientX, e.clientY)
+    const el = resolveDeepElement(e.clientX, e.clientY)
     overlay.style.pointerEvents = 'auto'
     if (!el || el === overlay || el === highlight) return
     const cs = window.getComputedStyle(el)

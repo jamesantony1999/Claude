@@ -2,9 +2,15 @@ import React, { useState, useEffect } from 'react'
 import { useToast } from '@chrome-utils/ui'
 import { copyToClipboard } from '@chrome-utils/utilities'
 import { DEFAULT_PRESETS } from './presets'
-import type { DevicePreset } from './types'
+import type { DevicePreset, EmulationState } from './types'
 
 const STORAGE_KEY = 'responsivecheck-data'
+const EMULATION_STATE_KEY = 'responsivecheck-emulation'
+const DEBUGGER_ACK_KEY = 'responsivecheck-debugger-ack'
+
+const EMPTY_EMULATION: EmulationState = {
+  active: false, tabId: null, width: 0, height: 0, deviceScaleFactor: 1, mobile: false, presetName: '',
+}
 
 interface StoredData {
   customPresets: DevicePreset[]
@@ -34,6 +40,10 @@ export default function App() {
   const [widthError, setWidthError] = useState('')
   const [heightError, setHeightError] = useState('')
   const [currentWindowId, setCurrentWindowId] = useState<number | null>(null)
+  const [emulation, setEmulation] = useState<EmulationState>(EMPTY_EMULATION)
+  const [debuggerAck, setDebuggerAck] = useState(false)
+  const [showDebuggerInfo, setShowDebuggerInfo] = useState(false)
+  const [emulating, setEmulatingBusy] = useState(false)
 
   const allPresets = [...DEFAULT_PRESETS, ...customPresets]
 
@@ -43,7 +53,75 @@ export default function App() {
       setWidth(data.lastWidth)
       setHeight(data.lastHeight)
     })
+
+    if (typeof chrome === 'undefined' || !chrome.storage) return
+    chrome.storage.local.get([EMULATION_STATE_KEY, DEBUGGER_ACK_KEY]).then((r) => {
+      if (r[EMULATION_STATE_KEY]) setEmulation(r[EMULATION_STATE_KEY] as EmulationState)
+      if (r[DEBUGGER_ACK_KEY]) setDebuggerAck(true)
+    })
+    const listener = (changes: { [key: string]: chrome.storage.StorageChange }, area: string) => {
+      if (area !== 'local') return
+      if (changes[EMULATION_STATE_KEY]) setEmulation((changes[EMULATION_STATE_KEY].newValue as EmulationState) ?? EMPTY_EMULATION)
+    }
+    chrome.storage.onChanged.addListener(listener)
+    return () => chrome.storage.onChanged.removeListener(listener)
   }, [])
+
+  async function startDeviceEmulation(preset: DevicePreset) {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.runtime) {
+      show('Extension APIs unavailable', 'error')
+      return
+    }
+    if (!debuggerAck) {
+      setShowDebuggerInfo(true)
+      return
+    }
+    setEmulatingBusy(true)
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (!tab?.id) { show('No active tab', 'error'); setEmulatingBusy(false); return }
+      const response = await chrome.runtime.sendMessage({
+        type: 'rc-start-emulation',
+        tabId: tab.id,
+        width: preset.width,
+        height: preset.height,
+        deviceScaleFactor: preset.deviceScaleFactor ?? 1,
+        mobile: preset.mobile ?? false,
+        userAgent: preset.userAgent,
+        presetName: preset.name,
+      })
+      if (response?.ok) {
+        show(`Emulating ${preset.name} — Chrome will show a "being debugged" banner while active`, 'success')
+      } else {
+        show(response?.error ? `Emulation failed: ${response.error}` : 'Emulation failed', 'error')
+      }
+    } catch {
+      show('Cannot start device emulation on this page', 'error')
+    } finally {
+      setEmulatingBusy(false)
+    }
+  }
+
+  async function stopDeviceEmulation() {
+    if (typeof chrome === 'undefined' || !chrome.runtime || emulation.tabId === null) return
+    setEmulatingBusy(true)
+    try {
+      await chrome.runtime.sendMessage({ type: 'rc-stop-emulation', tabId: emulation.tabId })
+      show('Device emulation stopped', 'info')
+    } catch {
+      show('Could not stop emulation — the tab may already be closed', 'error')
+    } finally {
+      setEmulatingBusy(false)
+    }
+  }
+
+  async function acknowledgeDebuggerWarning() {
+    setDebuggerAck(true)
+    setShowDebuggerInfo(false)
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      await chrome.storage.local.set({ [DEBUGGER_ACK_KEY]: true })
+    }
+  }
 
   function getEffectiveSize() {
     return landscape ? { w: Math.max(width, height), h: Math.min(width, height) } : { w: width, h: height }
@@ -225,8 +303,79 @@ export default function App() {
         </div>
 
         <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
-          <strong>Note:</strong> Window resizing does not emulate mobile hardware, device pixel ratios, or mobile user agents. Use Chrome DevTools for full mobile emulation.
+          <strong>Viewport preview only:</strong> the two buttons above just resize a browser window. They do not
+          change the device pixel ratio, user agent, or touch behavior the page sees — some responsive sites will
+          still render their desktop layout. For a genuine mobile test, use <strong>Device Emulation</strong> below.
         </div>
+
+        <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-[var(--text-secondary)]">Device Emulation (real)</p>
+            {emulation.active && (
+              <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
+                Active: {emulation.presetName}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[var(--text-tertiary)]">
+            Uses Chrome's debugging protocol to actually override viewport, device pixel ratio, touch events and
+            user agent on the current tab — true mobile behavior, not just a resized window.
+          </p>
+
+          {emulation.active ? (
+            <button
+              onClick={stopDeviceEmulation}
+              disabled={emulating}
+              className="w-full h-8 text-xs font-medium bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50"
+            >
+              ■ Stop Emulation & Restore Tab
+            </button>
+          ) : (
+            <div className="grid grid-cols-2 gap-1.5">
+              {DEFAULT_PRESETS.filter((p) => p.mobile).map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => startDeviceEmulation(preset)}
+                  disabled={emulating}
+                  className="h-8 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90 disabled:opacity-50"
+                >
+                  {preset.icon} {preset.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <p className="text-xs text-[var(--text-tertiary)]">
+            Chrome will show a visible "is debugging this browser" banner on the tab the whole time emulation
+            is active — this is a mandatory Chrome security indicator and cannot be hidden.
+          </p>
+        </div>
+
+        {showDebuggerInfo && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" style={{ width: 380 }}>
+            <div className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-xl p-4 space-y-3 max-w-sm">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Before enabling Device Emulation</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                This feature attaches Chrome's debugger to the current tab so it can override viewport size,
+                device pixel ratio, touch events and user agent — the same mechanism Chrome DevTools uses for
+                its own device toolbar.
+              </p>
+              <ul className="text-xs text-[var(--text-secondary)] list-disc pl-4 space-y-1">
+                <li>Chrome shows a persistent "ResponsiveCheck is debugging this browser" banner while active.</li>
+                <li>The tab will reload once to apply the emulated device.</li>
+                <li>Stopping emulation detaches the debugger and reloads the tab back to normal.</li>
+              </ul>
+              <div className="flex gap-2 pt-1">
+                <button onClick={acknowledgeDebuggerWarning} className="flex-1 h-8 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90">
+                  I understand, enable
+                </button>
+                <button onClick={() => setShowDebuggerInfo(false)} className="h-8 px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div>
           <div className="flex items-center justify-between mb-2">
