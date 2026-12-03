@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0891B2"/>
+      <stop offset="100%" style="stop-color:#0E7490"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- Globe -->
+  <circle cx="56" cy="64" r="40" fill="white" opacity="0.12"/>
+  <circle cx="56" cy="64" r="38" fill="none" stroke="white" stroke-width="3" opacity="0.8"/>
+  <!-- Meridians -->
+  <ellipse cx="56" cy="64" rx="20" ry="38" fill="none" stroke="white" stroke-width="2" opacity="0.5"/>
+  <line x1="18" y1="64" x2="94" y2="64" stroke="white" stroke-width="2" opacity="0.5"/>
+  <line x1="22" y1="44" x2="90" y2="44" stroke="white" stroke-width="1.5" opacity="0.3"/>
+  <line x1="22" y1="84" x2="90" y2="84" stroke="white" stroke-width="1.5" opacity="0.3"/>
+  <!-- Clock overlay -->
+  <circle cx="94" cy="90" r="26" fill="url(#bg)"/>
+  <circle cx="94" cy="90" r="22" fill="white" opacity="0.95"/>
+  <circle cx="94" cy="90" r="18" fill="white"/>
+  <!-- Clock ticks -->
+  <line x1="94" y1="74" x2="94" y2="78" stroke="#0E7490" stroke-width="2.5"/>
+  <line x1="94" y1="102" x2="94" y2="106" stroke="#0E7490" stroke-width="2.5"/>
+  <line x1="78" y1="90" x2="82" y2="90" stroke="#0E7490" stroke-width="2.5"/>
+  <line x1="106" y1="90" x2="110" y2="90" stroke="#0E7490" stroke-width="2.5"/>
+  <!-- Clock hands -->
+  <line x1="94" y1="90" x2="94" y2="80" stroke="#0E7490" stroke-width="3" stroke-linecap="round"/>
+  <line x1="94" y1="90" x2="102" y2="90" stroke="#0891B2" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="94" cy="90" r="2.5" fill="#0E7490"/>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4F46E5"/>
+      <stop offset="100%" style="stop-color:#3730A3"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- Page / document -->
+  <rect x="22" y="16" width="62" height="80" rx="6" fill="white" opacity="0.9"/>
+  <!-- Page fold corner -->
+  <polygon points="68,16 84,32 68,32" fill="#C7D2FE"/>
+  <polygon points="68,16 84,16 84,32" fill="#818CF8"/>
+  <!-- Page lines -->
+  <rect x="30" y="38" width="36" height="4" rx="2" fill="#4F46E5" opacity="0.25"/>
+  <rect x="30" y="47" width="44" height="4" rx="2" fill="#4F46E5" opacity="0.25"/>
+  <rect x="30" y="56" width="30" height="4" rx="2" fill="#4F46E5" opacity="0.25"/>
+  <!-- Camera badge -->
+  <circle cx="94" cy="94" r="26" fill="url(#bg)"/>
+  <circle cx="94" cy="94" r="23" fill="#312E81"/>
+  <!-- Camera icon -->
+  <rect x="80" y="84" width="28" height="20" rx="4" fill="white" opacity="0.9"/>
+  <circle cx="94" cy="94" r="6" fill="url(#bg)"/>
+  <circle cx="94" cy="94" r="3.5" fill="white" opacity="0.8"/>
+  <rect x="85" y="80" width="10" height="6" rx="2" fill="white" opacity="0.9"/>
+</svg>

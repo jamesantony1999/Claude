@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#DB2777"/>
+      <stop offset="100%" style="stop-color:#BE185D"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- Image frame -->
+  <rect x="14" y="22" width="78" height="64" rx="8" fill="white" opacity="0.92"/>
+  <!-- Image scene: sky gradient simulation -->
+  <rect x="20" y="28" width="66" height="42" rx="4" fill="#FBCFE8"/>
+  <!-- Sun -->
+  <circle cx="66" cy="40" r="10" fill="#FDE68A"/>
+  <!-- Mountain shapes -->
+  <polygon points="20,70 40,46 60,70" fill="#F9A8D4" opacity="0.9"/>
+  <polygon points="36,70 56,48 76,70" fill="#F472B6" opacity="0.9"/>
+  <!-- Mountains ground -->
+  <rect x="20" y="66" width="66" height="4" rx="2" fill="#EC4899"/>
+  <!-- Image info/metadata strip -->
+  <rect x="20" y="72" width="66" height="10" rx="0 0 4 4" fill="white" opacity="0.8"/>
+  <text x="24" y="80" font-size="7" font-family="monospace" fill="#BE185D">1920×1080  •  2.4MB</text>
+  <!-- Magnifying glass badge -->
+  <circle cx="96" cy="94" r="24" fill="url(#bg)"/>
+  <circle cx="94" cy="92" r="16" fill="none" stroke="white" stroke-width="5"/>
+  <circle cx="88" cy="86" r="3" fill="white" opacity="0.5"/>
+  <line x1="105" y1="103" x2="116" y2="114" stroke="white" stroke-width="6" stroke-linecap="round"/>
+</svg>

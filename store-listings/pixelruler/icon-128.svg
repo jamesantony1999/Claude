@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#DC2626"/>
+      <stop offset="100%" style="stop-color:#B91C1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- Ruler body -->
+  <rect x="10" y="52" width="108" height="34" rx="6" fill="white" opacity="0.92"/>
+  <!-- Tick marks -->
+  <line x1="22" y1="52" x2="22" y2="66" stroke="#DC2626" stroke-width="2.5"/>
+  <line x1="34" y1="52" x2="34" y2="62" stroke="#DC2626" stroke-width="2"/>
+  <line x1="46" y1="52" x2="46" y2="66" stroke="#DC2626" stroke-width="2.5"/>
+  <line x1="58" y1="52" x2="58" y2="62" stroke="#DC2626" stroke-width="2"/>
+  <line x1="70" y1="52" x2="70" y2="72" stroke="#DC2626" stroke-width="3"/>
+  <line x1="82" y1="52" x2="82" y2="62" stroke="#DC2626" stroke-width="2"/>
+  <line x1="94" y1="52" x2="94" y2="66" stroke="#DC2626" stroke-width="2.5"/>
+  <line x1="106" y1="52" x2="106" y2="62" stroke="#DC2626" stroke-width="2"/>
+  <!-- Numbers -->
+  <text x="22" y="82" font-size="9" text-anchor="middle" font-family="monospace" fill="#B91C1C">0</text>
+  <text x="70" y="82" font-size="9" text-anchor="middle" font-family="monospace" fill="#B91C1C">50</text>
+  <text x="106" y="82" font-size="8" text-anchor="middle" font-family="monospace" fill="#B91C1C">px</text>
+  <!-- Dimension arrows -->
+  <line x1="22" y1="30" x2="106" y2="30" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="22,24 10,30 22,36" fill="white"/>
+  <polygon points="106,24 118,30 106,36" fill="white"/>
+  <!-- History clock badge -->
+  <circle cx="104" cy="100" r="16" fill="white"/>
+  <circle cx="104" cy="100" r="11" fill="url(#bg)"/>
+  <line x1="104" y1="94" x2="104" y2="100" stroke="white" stroke-width="2" stroke-linecap="round"/>
+  <line x1="104" y1="100" x2="109" y2="103" stroke="white" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#16A34A"/>
+      <stop offset="100%" style="stop-color:#15803D"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="24" fill="url(#bg)"/>
+  <!-- Left value box -->
+  <rect x="10" y="46" width="40" height="36" rx="8" fill="white" opacity="0.9"/>
+  <text x="30" y="69" font-size="18" font-weight="700" text-anchor="middle" font-family="monospace" fill="#15803D">42</text>
+  <!-- Right value box -->
+  <rect x="78" y="46" width="40" height="36" rx="8" fill="white" opacity="0.9"/>
+  <text x="98" y="69" font-size="14" font-weight="700" text-anchor="middle" font-family="monospace" fill="#15803D">km</text>
+  <!-- Top arrow (left to right) -->
+  <path d="M54,52 L74,52" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="74,46 84,52 74,58" fill="white"/>
+  <!-- Bottom arrow (right to left) -->
+  <path d="M74,76 L54,76" stroke="white" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <polygon points="54,70 44,76 54,82" fill="white" opacity="0.7"/>
+  <!-- Label -->
+  <text x="64" y="108" font-size="11" font-weight="600" text-anchor="middle" font-family="sans-serif" fill="white" opacity="0.9" letter-spacing="1">CONVERT</text>
+</svg>
