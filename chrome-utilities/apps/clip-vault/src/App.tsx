@@ -82,12 +82,8 @@ export default function App() {
   }
 
   async function enableAutoCapture() {
-    if (typeof chrome !== 'undefined' && chrome.permissions) {
-      const granted = await chrome.permissions.request({ origins: ['<all_urls>'] })
-      if (!granted) { show('Permission denied', 'error'); return }
-    }
     await updateSettings({ autoCapture: true })
-    show('Auto-capture enabled — copied text will be saved here', 'success')
+    show('Auto-capture enabled! Copy any text on a webpage to save it.', 'success')
   }
 
   const filtered = useMemo(() => {
