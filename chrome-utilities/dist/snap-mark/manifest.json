@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"SnapMark","description":"Capture visible area screenshots and annotate with arrows, text, and shapes","version":"1.0.0","permissions":["activeTab","storage","downloads"],"action":{"default_title":"SnapMark","default_popup":"popup.html"}}
