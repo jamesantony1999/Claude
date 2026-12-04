@@ -1,11 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useToast } from '@chrome-utils/ui'
 import { copyToClipboard } from '@chrome-utils/utilities'
 import { getHistory, saveHistory, searchHistory, measurementToCSS, measurementSummary } from './history'
 import type { Measurement } from './history'
 
+
+type ToastType = 'success' | 'error' | 'info'
+function useToast() {
+  const [toast, setToast] = React.useState<{ msg: string; type: ToastType } | null>(null)
+  React.useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2500)
+    return () => clearTimeout(t)
+  }, [toast])
+  const toastBg = { success: '#10B981', error: '#EF4444', info: '#3B82F6' }
+  const ToastEl = toast ? (
+    <div style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', background: toastBg[toast.type], color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: 12, zIndex: 9999, whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
+      {toast.msg}
+    </div>
+  ) : null
+  return { show: (msg: string, type: ToastType = 'info') => setToast({ msg, type }), ToastEl }
+}
 export default function App() {
-  const { show } = useToast()
+  const { show, ToastEl } = useToast()
   const [active, setActive] = useState(false)
   const [mode, setMode] = useState<'element' | 'distance'>('element')
   const [tab, setTab] = useState<'measure' | 'history'>('measure')
@@ -65,14 +81,15 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 340, minHeight: 320 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">P</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">PixelRuler</span>
+    <div className="flex flex-col bg-[#ffffff]" style={{ width: 340, minHeight: 320 }}>
+      {ToastEl}
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-[#E8ECF4]">
+        <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white text-sm font-bold">P</div>
+        <span className="text-sm font-semibold text-[#111827]">PixelRuler</span>
         <div className="ml-auto flex gap-1">
           {(['measure', 'history'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={`px-2.5 py-1 text-xs rounded-md transition-colors capitalize ${tab === t ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]'}`}>
+              className={`px-2.5 py-1 text-xs rounded-md transition-colors capitalize ${tab === t ? 'bg-[#2563EB] text-white' : 'text-[#6B7280] hover:bg-[#F1F5F9]'}`}>
               {t === 'history' ? `History (${history.length})` : t}
             </button>
           ))}
@@ -86,13 +103,13 @@ export default function App() {
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`p-3 rounded-xl border text-left transition-colors ${mode === m ? 'border-[var(--accent)] bg-[var(--accent)]/5' : 'border-[var(--border)] hover:border-[var(--accent)]/50'}`}
+                className={`p-3 rounded-xl border text-left transition-colors ${mode === m ? 'border-[#2563EB] bg-[#2563EB]/5' : 'border-[#E8ECF4] hover:border-[#2563EB]/50'}`}
               >
                 <div className="text-xl mb-1">{m === 'element' ? '⬛' : '↔️'}</div>
-                <p className={`text-xs font-medium ${mode === m ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}`}>
+                <p className={`text-xs font-medium ${mode === m ? 'text-[#2563EB]' : 'text-[#111827]'}`}>
                   {m === 'element' ? 'Element' : 'Distance'}
                 </p>
-                <p className="text-xs text-[var(--text-secondary)]">
+                <p className="text-xs text-[#6B7280]">
                   {m === 'element' ? 'Hover to measure elements' : 'Click two points to measure'}
                 </p>
               </button>
@@ -103,73 +120,73 @@ export default function App() {
             onClick={toggleRuler}
             className={`w-full h-10 text-sm font-medium rounded-xl transition-all ${active
               ? 'bg-red-500 text-white hover:bg-red-600'
-              : 'bg-[var(--accent)] text-white hover:opacity-90'}`}
+              : 'bg-[#2563EB] text-white hover:opacity-90'}`}
           >
             {active ? '⬛ Stop Measuring' : '📐 Start Measuring'}
           </button>
 
-          <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] space-y-1.5">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">How to use</p>
-            <ul className="text-xs text-[var(--text-secondary)] space-y-1">
+          <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E8ECF4] space-y-1.5">
+            <p className="text-xs font-medium text-[#6B7280]">How to use</p>
+            <ul className="text-xs text-[#6B7280] space-y-1">
               <li>• {mode === 'element' ? 'Hover over any element to see its dimensions, click to save it to History' : 'Click first point, then click second point to save the measurement'}</li>
-              <li>• Press <kbd className="px-1 py-0.5 bg-[var(--bg-tertiary)] rounded text-xs">Esc</kbd> to stop</li>
+              <li>• Press <kbd className="px-1 py-0.5 bg-[#F1F5F9] rounded text-xs">Esc</kbd> to stop</li>
               <li>• Measurements are in CSS pixels</li>
             </ul>
           </div>
 
-          <div className="text-xs text-[var(--text-tertiary)] text-center">
+          <div className="text-xs text-[#9CA3AF] text-center">
             Note: Measurements show CSS pixels, not physical pixels. Device pixel ratio may differ.
           </div>
         </div>
       ) : (
         <div className="flex flex-col">
-          <div className="p-2 border-b border-[var(--border)]">
+          <div className="p-2 border-b border-[#E8ECF4]">
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by selector, tag, or page..."
-              className="w-full h-7 px-2.5 text-xs bg-[var(--bg-secondary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[var(--text-primary)]"
+              className="w-full h-7 px-2.5 text-xs bg-[#F8FAFC] border border-[#E8ECF4] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB] text-[#111827]"
             />
           </div>
           <div className="flex-1 overflow-y-auto p-2" style={{ maxHeight: 360 }}>
             {filteredHistory.length === 0 ? (
-              <div className="text-center py-8 text-xs text-[var(--text-tertiary)]">
+              <div className="text-center py-8 text-xs text-[#9CA3AF]">
                 {history.length === 0 ? 'No measurements saved yet. Click an element while measuring to save it here.' : 'No matches.'}
               </div>
             ) : (
               <div className="space-y-1.5">
                 {filteredHistory.map((m) => (
-                  <div key={m.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg-secondary)]">
+                  <div key={m.id} className="rounded-lg border border-[#E8ECF4] bg-[#F8FAFC]">
                     <button
                       onClick={() => setExpanded(expanded === m.id ? null : m.id)}
                       className="w-full flex items-center justify-between p-2 text-left"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-mono text-[var(--text-primary)] truncate">
+                        <p className="text-xs font-mono text-[#111827] truncate">
                           {m.mode === 'element' ? (m.selector || m.tagName) : 'Distance measurement'}
                         </p>
-                        <p className="text-xs text-[var(--text-tertiary)]">{measurementSummary(m)}</p>
+                        <p className="text-xs text-[#9CA3AF]">{measurementSummary(m)}</p>
                       </div>
-                      <span className="text-xs text-[var(--text-tertiary)] shrink-0">{expanded === m.id ? '▲' : '▼'}</span>
+                      <span className="text-xs text-[#9CA3AF] shrink-0">{expanded === m.id ? '▲' : '▼'}</span>
                     </button>
                     {expanded === m.id && (
                       <div className="px-2 pb-2 space-y-1.5">
-                        <p className="text-xs text-[var(--text-tertiary)] truncate">{m.url}</p>
+                        <p className="text-xs text-[#9CA3AF] truncate">{m.url}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {m.selector && (
-                            <button onClick={() => copy('Selector', m.selector!)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy Selector</button>
+                            <button onClick={() => copy('Selector', m.selector!)} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded hover:text-[#2563EB]">Copy Selector</button>
                           )}
                           {m.xpath && (
-                            <button onClick={() => copy('XPath', m.xpath!)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy XPath</button>
+                            <button onClick={() => copy('XPath', m.xpath!)} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded hover:text-[#2563EB]">Copy XPath</button>
                           )}
                           {m.rect && (
-                            <button onClick={() => copy('Dimensions', `${m.rect!.width}×${m.rect!.height}px`)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy Dimensions</button>
+                            <button onClick={() => copy('Dimensions', `${m.rect!.width}×${m.rect!.height}px`)} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded hover:text-[#2563EB]">Copy Dimensions</button>
                           )}
                           {m.mode === 'element' && (
-                            <button onClick={() => copy('CSS', measurementToCSS(m))} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy CSS</button>
+                            <button onClick={() => copy('CSS', measurementToCSS(m))} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded hover:text-[#2563EB]">Copy CSS</button>
                           )}
-                          <button onClick={() => copy('JSON', JSON.stringify(m, null, 2))} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded hover:text-[var(--accent)]">Copy JSON</button>
-                          <button onClick={() => deleteEntry(m.id)} className="text-xs px-2 py-1 bg-[var(--bg-tertiary)] rounded text-red-500 hover:bg-red-50 ml-auto">Delete</button>
+                          <button onClick={() => copy('JSON', JSON.stringify(m, null, 2))} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded hover:text-[#2563EB]">Copy JSON</button>
+                          <button onClick={() => deleteEntry(m.id)} className="text-xs px-2 py-1 bg-[#F1F5F9] rounded text-red-500 hover:bg-red-50 ml-auto">Delete</button>
                         </div>
                       </div>
                     )}
