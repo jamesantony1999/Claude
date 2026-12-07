@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>James - Digital Growth Architect</title>
+<meta name="claude:search" content="James digital marketing portfolio. Tanglish Tamil-English style landing page showcasing app development, Chrome extensions, CRM automations, Meta and Google ads, WhatsApp marketing, and online business growth services. 3D scroll effects and motion graphics.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --text: #f0eff4;
+  --text-dim: #8a8a9a;
+  --accent: #6c5ce7;
+  --accent-hot: #fd79a8;
+  --accent-gold: #fdcb6e;
+  --accent-cyan: #00cec9;
+  --gradient-hero: linear-gradient(135deg, #6c5ce7 0%, #fd79a8 50%, #fdcb6e 100%);
+  --card-bg: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-tamil: 'Noto Sans Tamil', sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+.noise {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Floating 3D shapes */
+.shapes-container {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; perspective: 1200px;
+}
+.floating-shape {
+  position: absolute; border-radius: 20%; opacity: 0.12;
+  animation: float3d 20s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+.shape-1 {
+  width: 300px; height: 300px; top: 10%; left: -5%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-hot));
+  animation-delay: 0s; animation-duration: 25s;
+}
+.shape-2 {
+  width: 200px; height: 200px; top: 60%; right: -3%;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent));
+  animation-delay: -5s; animation-duration: 20s; border-radius: 30%;
+}
+.shape-3 {
+  width: 150px; height: 150px; top: 30%; right: 20%;
+  background: linear-gradient(135deg, var(--accent-gold), var(--accent-hot));
+  animation-delay: -10s; animation-duration: 18s; border-radius: 50%;
+}
+.shape-4 {
+  width: 100px; height: 100px; bottom: 20%; left: 15%;
+  background: linear-gradient(135deg, var(--accent-hot), var(--accent-cyan));
+  animation-delay: -3s; animation-duration: 22s; border-radius: 40%;
+}
+@keyframes float3d {
+  0%, 100% { transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
+  25% { transform: translateY(-40px) rotateX(15deg) rotateY(25deg) rotateZ(5deg) scale(1.05); }
+  50% { transform: translateY(-20px) rotateX(-10deg) rotateY(-15deg) rotateZ(-5deg) scale(0.95); }
+  75% { transform: translateY(-50px) rotateX(20deg) rotateY(-20deg) rotateZ(10deg) scale(1.08); }
+}
+
+/* Section base */
+section { position: relative; z-index: 1; }
+.container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+/* Hero */
+.hero {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 80px 20px 60px; perspective: 800px;
+}
+.hero-inner { max-width: 900px; }
+.hero-badge {
+  display: inline-block; padding: 8px 24px; border-radius: 100px;
+  background: rgba(108,92,231,0.15); border: 1px solid rgba(108,92,231,0.3);
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 32px;
+  animation: badgePulse 3s ease-in-out infinite;
+}
+@keyframes badgePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(108,92,231,0.3); }
+  50% { box-shadow: 0 0 30px 10px rgba(108,92,231,0.1); }
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 7vw, 5.5rem); font-weight: 700;
+  line-height: 1.08; margin-bottom: 24px;
+  background: var(--gradient-hero); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero .tanglish {
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem); color: var(--text-dim);
+  max-width: 650px; margin: 0 auto 40px; line-height: 1.7;
+}
+.hero .tanglish strong { color: var(--accent-gold); font-weight: 600; }
+.hero .tamil-text {
+  font-family: var(--font-tamil); color: var(--accent-hot);
+  font-weight: 700; font-size: 1.05em;
+}
+
+.scroll-indicator {
+  margin-top: 48px; display: flex; flex-direction: column;
+  align-items: center; gap: 8px; color: var(--text-dim); font-size: 0.8rem;
+  animation: scrollBounce 2s ease-in-out infinite;
+}
+.scroll-indicator .arrow { font-size: 1.4rem; }
+@keyframes scrollBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(10px); opacity: 1; }
+}
+
+/* Reveal animation */
+.reveal {
+  opacity: 0; transform: translateY(60px) rotateX(8deg);
+  transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal.visible {
+  opacity: 1; transform: translateY(0) rotateX(0deg);
+}
+.reveal-left {
+  opacity: 0; transform: translateX(-80px) rotateY(10deg);
+  transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-left.visible { opacity: 1; transform: translateX(0) rotateY(0deg); }
+.reveal-right {
+  opacity: 0; transform: translateX(80px) rotateY(-10deg);
+  transition: all 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-right.visible { opacity: 1; transform: translateX(0) rotateY(0deg); }
+
+/* Section headers */
+.section-header {
+  text-align: center; margin-bottom: 64px; perspective: 600px;
+}
+.section-header .eyebrow {
+  font-size: 0.8rem; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--accent-hot); font-weight: 600; margin-bottom: 12px;
+}
+.section-header h2 {
+  font-family: var(--font-display); font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 700; text-wrap: balance;
+}
+.section-header .tanglish-sub {
+  color: var(--text-dim); font-size: 1.05rem; margin-top: 16px;
+  max-width: 600px; margin-left: auto; margin-right: auto;
+}
+
+/* Who is James */
+.who-james { padding: 100px 0; }
+.who-james-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+}
+.james-avatar {
+  width: 280px; height: 280px; border-radius: 30px; margin: 0 auto;
+  background: linear-gradient(135deg, var(--accent), var(--accent-hot), var(--accent-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 7rem; font-weight: 700;
+  color: white; transform-style: preserve-3d;
+  animation: avatarFloat 6s ease-in-out infinite;
+  box-shadow: 0 20px 60px rgba(108,92,231,0.3);
+}
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0) rotateY(0deg); }
+  50% { transform: translateY(-15px) rotateY(5deg); }
+}
+.james-bio h3 {
+  font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 20px;
+}
+.james-bio h3 .gradient-name {
+  background: var(--gradient-hero); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+.james-bio p { color: var(--text-dim); margin-bottom: 16px; font-size: 1.05rem; line-height: 1.8; }
+.james-bio .tamil-text { font-family: var(--font-tamil); color: var(--accent-hot); font-weight: 700; }
+
+/* Stats strip */
+.stats-strip { padding: 60px 0; }
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+}
+.stat-card {
+  text-align: center; padding: 36px 20px; border-radius: 20px;
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  transform-style: preserve-3d; transition: transform 0.4s ease;
+}
+.stat-card:hover { transform: translateY(-8px) rotateX(5deg); }
+.stat-number {
+  font-family: var(--font-display); font-size: 2.8rem; font-weight: 700;
+  background: var(--gradient-hero); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label { color: var(--text-dim); font-size: 0.85rem; margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* Services */
+.services { padding: 100px 0; }
+.services-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+.service-card {
+  padding: 40px 32px; border-radius: 20px;
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  transform-style: preserve-3d; transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative; overflow: hidden;
+}
+.service-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--gradient-hero); opacity: 0; transition: opacity 0.4s;
+}
+.service-card:hover { transform: translateY(-10px) rotateX(3deg) rotateY(-2deg); border-color: rgba(108,92,231,0.3); }
+.service-card:hover::before { opacity: 1; }
+.service-icon {
+  width: 56px; height: 56px; border-radius: 16px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+  background: rgba(108,92,231,0.15);
+}
+.service-card h3 {
+  font-family: var(--font-display); font-size: 1.25rem; margin-bottom: 12px;
+}
+.service-card p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.7; }
+.service-card .tanglish-tag {
+  display: inline-block; margin-top: 16px; padding: 4px 14px; border-radius: 100px;
+  background: rgba(253,121,168,0.1); border: 1px solid rgba(253,121,168,0.2);
+  font-size: 0.78rem; color: var(--accent-hot);
+}
+
+/* Marquee */
+.marquee-section { padding: 60px 0; overflow: hidden; }
+.marquee {
+  display: flex; gap: 40px; animation: marquee 25s linear infinite;
+  white-space: nowrap;
+}
+.marquee-item {
+  font-family: var(--font-display); font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 700; opacity: 0.08; flex-shrink: 0;
+}
+.marquee-item.accent { opacity: 0.2; background: var(--gradient-hero); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+/* Process */
+.process { padding: 100px 0; }
+.timeline {
+  position: relative; max-width: 700px; margin: 0 auto;
+}
+.timeline::before {
+  content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent-hot), var(--accent-gold));
+}
+.timeline-item {
+  padding-left: 70px; padding-bottom: 48px; position: relative;
+}
+.timeline-dot {
+  position: absolute; left: 14px; top: 4px; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 20px rgba(108,92,231,0.4);
+}
+.timeline-item h3 { font-family: var(--font-display); font-size: 1.2rem; margin-bottom: 8px; }
+.timeline-item p { color: var(--text-dim); font-size: 0.95rem; }
+
+/* CTA */
+.cta-section {
+  padding: 120px 0; text-align: center; perspective: 800px;
+}
+.cta-box {
+  max-width: 700px; margin: 0 auto; padding: 60px 40px; border-radius: 30px;
+  background: linear-gradient(135deg, rgba(108,92,231,0.15), rgba(253,121,168,0.1));
+  border: 1px solid rgba(108,92,231,0.2);
+  transform-style: preserve-3d;
+}
+.cta-box h2 {
+  font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.8rem);
+  margin-bottom: 20px; text-wrap: balance;
+}
+.cta-box p { color: var(--text-dim); font-size: 1.1rem; margin-bottom: 32px; }
+.cta-btn {
+  display: inline-block; padding: 16px 48px; border-radius: 100px;
+  background: var(--gradient-hero); color: white; text-decoration: none;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.1rem;
+  transition: all 0.4s; border: none; cursor: pointer;
+  box-shadow: 0 8px 30px rgba(108,92,231,0.4);
+}
+.cta-btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 12px 40px rgba(108,92,231,0.5); }
+
+/* Footer */
+footer {
+  padding: 40px 20px; text-align: center; border-top: 1px solid var(--card-border);
+  color: var(--text-dim); font-size: 0.85rem;
+}
+footer .footer-name {
+  font-family: var(--font-display); font-weight: 700;
+  background: var(--gradient-hero); -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* Parallax glow orbs */
+.glow-orb {
+  position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0;
+}
+.glow-1 { width: 400px; height: 400px; background: rgba(108,92,231,0.15); top: -100px; right: -100px; }
+.glow-2 { width: 300px; height: 300px; background: rgba(253,121,168,0.1); bottom: -50px; left: -50px; }
+.glow-3 { width: 350px; height: 350px; background: rgba(0,206,201,0.08); top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .who-james-grid { grid-template-columns: 1fr; text-align: center; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .james-avatar { width: 200px; height: 200px; font-size: 5rem; }
+}
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat-card { padding: 24px 12px; }
+  .stat-number { font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-shape, .marquee, .scroll-indicator { animation: none; }
+  .reveal, .reveal-left, .reveal-right { opacity: 1; transform: none; transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+<div class="shapes-container">
+  <div class="floating-shape shape-1"></div>
+  <div class="floating-shape shape-2"></div>
+  <div class="floating-shape shape-3"></div>
+  <div class="floating-shape shape-4"></div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner reveal">
+    <div class="hero-badge">2027 Digital Marketing Is Here</div>
+    <h1>I'm James.<br>Unga Business-a<br>Online-la Top-ku<br>Kondu Poraen.</h1>
+    <p class="tanglish">
+      <span class="tamil-text">டிஜிட்டல் மார்க்கெட்டிங்</span> is not just ads bro.
+      It's <strong>apps, automations, CRM, WhatsApp, Chrome Extensions</strong> &mdash;
+      full-ah complete online growth.
+      <br>Naan James. <strong>Ippo future build pannrom.</strong>
+    </p>
+    <div class="scroll-indicator">
+      <span>Scroll pannu da</span>
+      <span class="arrow">&darr;</span>
+    </div>
+  </div>
+</section>
+
+<!-- WHO IS JAMES -->
+<section class="who-james">
+  <div class="container">
+    <div class="who-james-grid">
+      <div class="reveal-left">
+        <div class="james-avatar">J</div>
+      </div>
+      <div class="james-bio reveal-right">
+        <h3>Who is <span class="gradient-name">James</span>?</h3>
+        <p>
+          <span class="tamil-text">சாதாரண பையன், extraordinary results.</span>
+          I didn't come from some fancy tech background. I learned everything by doing &mdash;
+          building apps, running ads, breaking things, fixing them, and then
+          <strong>scaling them to the moon.</strong>
+        </p>
+        <p>
+          Ennoda vela enna-nu kettaa &mdash; I build the <strong>complete digital engine</strong>
+          for your business. Website illama irukkura business-a online-la
+          <strong>number one-la</strong> varuven.
+          <span class="tamil-text">அதுதான் என் வேலை.</span>
+        </p>
+        <p>
+          From <strong>Madurai to the World</strong> &mdash; naan digital-la irukkura
+          every tool-um use panni, unga business grow aaga pannuven.
+          <span class="tamil-text">நம்புங்க, results paathaa theriyum.</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-strip">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card reveal">
+        <div class="stat-number">50+</div>
+        <div class="stat-label">Apps Built</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.1s">
+        <div class="stat-number">100+</div>
+        <div class="stat-label">Clients Served</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.2s">
+        <div class="stat-number">10M+</div>
+        <div class="stat-label">Ad Spend Managed</div>
+      </div>
+      <div class="stat-card reveal" style="transition-delay:0.3s">
+        <div class="stat-number">5x</div>
+        <div class="stat-label">Avg. ROAS</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<section class="marquee-section" aria-hidden="true">
+  <div class="marquee">
+    <span class="marquee-item">META ADS</span>
+    <span class="marquee-item accent">GOOGLE ADS</span>
+    <span class="marquee-item">CRM</span>
+    <span class="marquee-item accent">WHATSAPP</span>
+    <span class="marquee-item">CHROME EXT</span>
+    <span class="marquee-item accent">APP DEV</span>
+    <span class="marquee-item">AUTOMATION</span>
+    <span class="marquee-item accent">GROWTH</span>
+    <span class="marquee-item">META ADS</span>
+    <span class="marquee-item accent">GOOGLE ADS</span>
+    <span class="marquee-item">CRM</span>
+    <span class="marquee-item accent">WHATSAPP</span>
+    <span class="marquee-item">CHROME EXT</span>
+    <span class="marquee-item accent">APP DEV</span>
+    <span class="marquee-item">AUTOMATION</span>
+    <span class="marquee-item accent">GROWTH</span>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="services">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="eyebrow">Enna Pannuven-nu Paaru</div>
+      <h2>Full Digital Arsenal</h2>
+      <p class="tanglish-sub">
+        Oru area-la mattum illama, <strong>complete-aa</strong> unga business-oda
+        online presence-a build pannuven.
+      </p>
+    </div>
+    <div class="services-grid">
+
+      <div class="service-card reveal" style="transition-delay:0.05s">
+        <div class="service-icon">&#128241;</div>
+        <h3>App Development</h3>
+        <p>Mobile apps, web apps, full-stack solutions. Idea irukka? Naan build pannuven. React, Flutter, whatever your business needs &mdash; app ready aayidum.</p>
+        <span class="tanglish-tag">App-a kodu, world-a pudippen</span>
+      </div>
+
+      <div class="service-card reveal" style="transition-delay:0.1s">
+        <div class="service-icon">&#128296;</div>
+        <h3>Chrome Extensions</h3>
+        <p>Custom Chrome extensions that automate your workflow. Boring repetitive tasks-a remove panni, productivity 10x pannuven.</p>
+        <span class="tanglish-tag">Browser-layae magic</span>
+      </div>
+
+      <div class="service-card reveal" style="transition-delay:0.15s">
+        <div class="service-icon">&#128200;</div>
+        <h3>Meta & Google Ads</h3>
+        <p>Facebook, Instagram, Google Search, YouTube &mdash; ellaa platform-layum ads run panni, ROI-ya max-la vachippen. Paisa waste aagaathu.</p>
+        <span class="tanglish-tag">Ads podum, leads varum</span>
+      </div>
+
+      <div class="service-card reveal" style="transition-delay:0.2s">
+        <div class="service-icon">&#9881;&#65039;</div>
+        <h3>CRM & Automations</h3>
+        <p>Lead management, follow-up sequences, pipeline tracking &mdash; ellaam automated. Neenga thoongunaaalum unga CRM velai seyyum.</p>
+        <span class="tanglish-tag">System set panna, auto-la odum</span>
+      </div>
+
+      <div class="service-card reveal" style="transition-delay:0.25s">
+        <div class="service-icon">&#128172;</div>
+        <h3>WhatsApp Marketing</h3>
+        <p>Broadcast, chatbots, automated replies, catalog marketing. Unga customers-oda WhatsApp-layae full business nadakkum.</p>
+        <span class="tanglish-tag">WhatsApp-la kadai nadathrom</span>
+      </div>
+
+      <div class="service-card reveal" style="transition-delay:0.3s">
+        <div class="service-icon">&#127793;</div>
+        <h3>Complete Online Growth</h3>
+        <p>SEO, content strategy, funnel building, landing pages, email marketing &mdash; A to Z digital growth. Unga business-a next level-la kondu poraen.</p>
+        <span class="tanglish-tag">Full growth, no shortcuts</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process">
+  <div class="container">
+    <div class="section-header reveal">
+      <div class="eyebrow">How I Work</div>
+      <h2>Ennoda Process</h2>
+      <p class="tanglish-sub">Step by step, <strong>systematic-aa</strong> unga business-a grow pannuven.</p>
+    </div>
+    <div class="timeline">
+      <div class="timeline-item reveal" style="transition-delay:0.05s">
+        <div class="timeline-dot"></div>
+        <h3>01 &mdash; Discovery Call</h3>
+        <p>First-la unga business-a purinjikuven. Enna goal, enna problem, enna budget &mdash; ellaam discuss pannuven. Free-ya.</p>
+      </div>
+      <div class="timeline-item reveal" style="transition-delay:0.1s">
+        <div class="timeline-dot" style="background:var(--accent-hot)"></div>
+        <h3>02 &mdash; Strategy Build</h3>
+        <p>Unga business-ku enna work aagum-nu plan pannuven. Ads, app, CRM, WhatsApp &mdash; complete roadmap ready.</p>
+      </div>
+      <div class="timeline-item reveal" style="transition-delay:0.15s">
+        <div class="timeline-dot" style="background:var(--accent-gold)"></div>
+        <h3>03 &mdash; Execution Mode</h3>
+        <p>Plan panni vittaa athu-oda nillaathu. Full-ah implement pannuven. Ads live, CRM set, automations running.</p>
+      </div>
+      <div class="timeline-item reveal" style="transition-delay:0.2s">
+        <div class="timeline-dot" style="background:var(--accent-cyan)"></div>
+        <h3>04 &mdash; Scale & Optimize</h3>
+        <p>Results track panni, optimize panni, scale pannuven. Growth stop aagaathu. <span style="color:var(--accent-gold)">Idhu oru ongoing process.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-box reveal">
+      <div class="glow-orb glow-1"></div>
+      <div class="glow-orb glow-2"></div>
+      <h2>Ready-aa Irukka?<br>Unga Business-a<br>Next Level-ku Eduthu Poalam.</h2>
+      <p>
+        2027-la digital marketing pannama irukkura business
+        <strong>survive aagaathu bro.</strong> Ippo start pannunga.
+      </p>
+      <button class="cta-btn" onclick="alert('DM me on WhatsApp or Instagram to get started! - James')">Let's Talk, Bro</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><span class="footer-name">James</span> &bull; Digital Growth Architect &bull; 2027</p>
+  <p style="margin-top:8px; font-size:0.75rem;">Built with hustle, code & <span style="color:var(--accent-hot)">love</span></p>
+</footer>
+
+<script>
+// Intersection Observer for scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => {
+  observer.observe(el);
+});
+
+// 3D tilt on service cards
+document.querySelectorAll('.service-card, .stat-card, .cta-box').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `translateY(-8px) rotateX(${-y * 12}deg) rotateY(${x * 12}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+// Parallax floating shapes on scroll
+let ticking = false;
+window.addEventListener('scroll', () => {
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      const scrollY = window.scrollY;
+      const shapes = document.querySelectorAll('.floating-shape');
+      shapes.forEach((shape, i) => {
+        const speed = 0.03 + i * 0.015;
+        shape.style.transform = `translateY(${scrollY * speed}px) rotateX(${scrollY * 0.02}deg) rotateY(${scrollY * 0.03 * (i % 2 === 0 ? 1 : -1)}deg)`;
+      });
+      ticking = false;
+    });
+    ticking = true;
+  }
+});
+
+// Counter animation for stats
+const counterObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const el = entry.target;
+      const text = el.textContent;
+      const match = text.match(/^([\d.]+)(.*)$/);
+      if (match) {
+        const target = parseFloat(match[1]);
+        const suffix = match[2];
+        const duration = 2000;
+        const start = performance.now();
+        const animate = (now) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = target * eased;
+          el.textContent = (target >= 10 ? Math.round(current) : current.toFixed(1)) + suffix;
+          if (progress < 1) requestAnimationFrame(animate);
+        };
+        el.textContent = '0' + suffix;
+        requestAnimationFrame(animate);
+      }
+      counterObserver.unobserve(el);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.stat-number').forEach(el => counterObserver.observe(el));
+</script>
+
+</body>
+</html>
