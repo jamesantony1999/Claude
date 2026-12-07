@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import { useToast } from '@chrome-utils/ui'
 import { copyToClipboard } from '@chrome-utils/utilities'
 import { DEFAULT_PRESETS } from './presets'
 import type { DevicePreset, EmulationState } from './types'
@@ -29,8 +28,25 @@ async function save(data: StoredData) {
   await chrome.storage.local.set({ [STORAGE_KEY]: data })
 }
 
+
+type ToastType = 'success' | 'error' | 'info'
+function useToast() {
+  const [toast, setToast] = React.useState<{ msg: string; type: ToastType } | null>(null)
+  React.useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2500)
+    return () => clearTimeout(t)
+  }, [toast])
+  const toastBg = { success: '#10B981', error: '#EF4444', info: '#3B82F6' }
+  const ToastEl = toast ? (
+    <div style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', background: toastBg[toast.type], color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: 12, zIndex: 9999, whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
+      {toast.msg}
+    </div>
+  ) : null
+  return { show: (msg: string, type: ToastType = 'info') => setToast({ msg, type }), ToastEl }
+}
 export default function App() {
-  const { show } = useToast()
+  const { show, ToastEl } = useToast()
   const [width, setWidth] = useState(1280)
   const [height, setHeight] = useState(800)
   const [landscape, setLandscape] = useState(false)
@@ -236,33 +252,34 @@ export default function App() {
   const { w: effectiveW, h: effectiveH } = getEffectiveSize()
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 380, minHeight: 520 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">R</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">ResponsiveCheck</span>
+    <div className="flex flex-col bg-[#ffffff]" style={{ width: 380, minHeight: 520 }}>
+      {ToastEl}
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-[#E8ECF4]">
+        <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white text-sm font-bold">R</div>
+        <span className="text-sm font-semibold text-[#111827]">ResponsiveCheck</span>
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-3">
-        <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)]">
-          <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">Viewport Size</p>
+        <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E8ECF4]">
+          <p className="text-xs font-medium text-[#6B7280] mb-2">Viewport Size</p>
           <div className="flex gap-2 items-start">
             <div className="flex-1">
-              <label className="text-xs text-[var(--text-tertiary)] mb-1 block">Width (px)</label>
+              <label className="text-xs text-[#9CA3AF] mb-1 block">Width (px)</label>
               <input
                 type="number" value={width}
                 onChange={(e) => { setWidth(Number(e.target.value)); setWidthError('') }}
-                className={`w-full h-9 px-2.5 text-sm bg-[var(--bg-primary)] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)] ${widthError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full h-9 px-2.5 text-sm bg-[#ffffff] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#111827] ${widthError ? 'border-red-500' : 'border-[#E8ECF4]'}`}
                 min={200} max={7680}
               />
               {widthError && <p className="text-xs text-red-500 mt-0.5">{widthError}</p>}
             </div>
-            <div className="pt-5 text-[var(--text-tertiary)] text-xs">×</div>
+            <div className="pt-5 text-[#9CA3AF] text-xs">×</div>
             <div className="flex-1">
-              <label className="text-xs text-[var(--text-tertiary)] mb-1 block">Height (px)</label>
+              <label className="text-xs text-[#9CA3AF] mb-1 block">Height (px)</label>
               <input
                 type="number" value={height}
                 onChange={(e) => { setHeight(Number(e.target.value)); setHeightError('') }}
-                className={`w-full h-9 px-2.5 text-sm bg-[var(--bg-primary)] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)] text-[var(--text-primary)] ${heightError ? 'border-red-500' : 'border-[var(--border)]'}`}
+                className={`w-full h-9 px-2.5 text-sm bg-[#ffffff] border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB] text-[#111827] ${heightError ? 'border-red-500' : 'border-[#E8ECF4]'}`}
                 min={200} max={4320}
               />
               {heightError && <p className="text-xs text-red-500 mt-0.5">{heightError}</p>}
@@ -270,17 +287,17 @@ export default function App() {
           </div>
 
           <div className="flex items-center justify-between mt-2">
-            <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs text-[#6B7280] cursor-pointer">
               <input
                 type="checkbox" checked={landscape}
                 onChange={(e) => setLandscape(e.target.checked)}
-                className="accent-[var(--accent)]"
+                className="accent-[#2563EB]"
               />
               Landscape
             </label>
             <button
               onClick={() => copyToClipboard(`${effectiveW}×${effectiveH}`).then(() => show('Copied!', 'success'))}
-              className="text-xs text-[var(--text-tertiary)] hover:text-[var(--accent)]"
+              className="text-xs text-[#9CA3AF] hover:text-[#2563EB]"
             >
               Copy {effectiveW}×{effectiveH}
             </button>
@@ -290,13 +307,13 @@ export default function App() {
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={openPreviewWindow}
-            className="h-9 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90 transition-opacity"
+            className="h-9 text-xs font-medium bg-[#2563EB] text-white rounded-lg hover:opacity-90 transition-opacity"
           >
             Open Preview Window
           </button>
           <button
             onClick={resizeCurrentWindow}
-            className="h-9 text-xs font-medium bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text-primary)] rounded-lg hover:border-[var(--accent)] transition-colors"
+            className="h-9 text-xs font-medium bg-[#F8FAFC] border border-[#E8ECF4] text-[#111827] rounded-lg hover:border-[#2563EB] transition-colors"
           >
             Resize This Window
           </button>
@@ -308,16 +325,16 @@ export default function App() {
           still render their desktop layout. For a genuine mobile test, use <strong>Device Emulation</strong> below.
         </div>
 
-        <div className="p-3 bg-[var(--bg-secondary)] rounded-xl border border-[var(--border)] space-y-2">
+        <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E8ECF4] space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Device Emulation (real)</p>
+            <p className="text-xs font-medium text-[#6B7280]">Device Emulation (real)</p>
             {emulation.active && (
               <span className="text-xs px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
                 Active: {emulation.presetName}
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--text-tertiary)]">
+          <p className="text-xs text-[#9CA3AF]">
             Uses Chrome's debugging protocol to actually override viewport, device pixel ratio, touch events and
             user agent on the current tab — true mobile behavior, not just a resized window.
           </p>
@@ -337,7 +354,7 @@ export default function App() {
                   key={preset.id}
                   onClick={() => startDeviceEmulation(preset)}
                   disabled={emulating}
-                  className="h-8 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90 disabled:opacity-50"
+                  className="h-8 text-xs font-medium bg-[#2563EB] text-white rounded-lg hover:opacity-90 disabled:opacity-50"
                 >
                   {preset.icon} {preset.name}
                 </button>
@@ -345,7 +362,7 @@ export default function App() {
             </div>
           )}
 
-          <p className="text-xs text-[var(--text-tertiary)]">
+          <p className="text-xs text-[#9CA3AF]">
             Chrome will show a visible "is debugging this browser" banner on the tab the whole time emulation
             is active — this is a mandatory Chrome security indicator and cannot be hidden.
           </p>
@@ -353,23 +370,23 @@ export default function App() {
 
         {showDebuggerInfo && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" style={{ width: 380 }}>
-            <div className="bg-[var(--bg-primary)] border border-[var(--border)] rounded-xl p-4 space-y-3 max-w-sm">
-              <p className="text-sm font-semibold text-[var(--text-primary)]">Before enabling Device Emulation</p>
-              <p className="text-xs text-[var(--text-secondary)]">
+            <div className="bg-[#ffffff] border border-[#E8ECF4] rounded-xl p-4 space-y-3 max-w-sm">
+              <p className="text-sm font-semibold text-[#111827]">Before enabling Device Emulation</p>
+              <p className="text-xs text-[#6B7280]">
                 This feature attaches Chrome's debugger to the current tab so it can override viewport size,
                 device pixel ratio, touch events and user agent — the same mechanism Chrome DevTools uses for
                 its own device toolbar.
               </p>
-              <ul className="text-xs text-[var(--text-secondary)] list-disc pl-4 space-y-1">
+              <ul className="text-xs text-[#6B7280] list-disc pl-4 space-y-1">
                 <li>Chrome shows a persistent "ResponsiveCheck is debugging this browser" banner while active.</li>
                 <li>The tab will reload once to apply the emulated device.</li>
                 <li>Stopping emulation detaches the debugger and reloads the tab back to normal.</li>
               </ul>
               <div className="flex gap-2 pt-1">
-                <button onClick={acknowledgeDebuggerWarning} className="flex-1 h-8 text-xs font-medium bg-[var(--accent)] text-white rounded-lg hover:opacity-90">
+                <button onClick={acknowledgeDebuggerWarning} className="flex-1 h-8 text-xs font-medium bg-[#2563EB] text-white rounded-lg hover:opacity-90">
                   I understand, enable
                 </button>
-                <button onClick={() => setShowDebuggerInfo(false)} className="h-8 px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <button onClick={() => setShowDebuggerInfo(false)} className="h-8 px-3 text-xs text-[#6B7280] hover:text-[#111827]">
                   Cancel
                 </button>
               </div>
@@ -379,27 +396,27 @@ export default function App() {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-medium text-[var(--text-secondary)]">Presets</p>
+            <p className="text-xs font-medium text-[#6B7280]">Presets</p>
             <button
               onClick={() => setShowAddPreset(!showAddPreset)}
-              className="text-xs text-[var(--accent)] hover:underline"
+              className="text-xs text-[#2563EB] hover:underline"
             >+ Custom</button>
           </div>
 
           {showAddPreset && (
-            <div className="p-2.5 mb-2 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)] space-y-2">
+            <div className="p-2.5 mb-2 bg-[#F8FAFC] rounded-lg border border-[#E8ECF4] space-y-2">
               <input
                 value={newPresetName}
                 onChange={(e) => setNewPresetName(e.target.value)}
                 placeholder="Preset name..."
-                className="w-full h-7 px-2.5 text-xs bg-[var(--bg-primary)] border border-[var(--border)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--accent)] text-[var(--text-primary)]"
+                className="w-full h-7 px-2.5 text-xs bg-[#ffffff] border border-[#E8ECF4] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#2563EB] text-[#111827]"
                 onKeyDown={(e) => e.key === 'Enter' && saveCustomPreset()}
               />
               <div className="flex gap-1.5">
-                <button onClick={saveCustomPreset} className="flex-1 h-7 text-xs bg-[var(--accent)] text-white rounded-lg hover:opacity-90">
+                <button onClick={saveCustomPreset} className="flex-1 h-7 text-xs bg-[#2563EB] text-white rounded-lg hover:opacity-90">
                   Save {width}×{height}
                 </button>
-                <button onClick={() => setShowAddPreset(false)} className="h-7 px-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <button onClick={() => setShowAddPreset(false)} className="h-7 px-2 text-xs text-[#6B7280] hover:text-[#111827]">
                   Cancel
                 </button>
               </div>
@@ -413,22 +430,22 @@ export default function App() {
                   onClick={() => selectPreset(preset)}
                   className={`w-full text-left p-2 rounded-lg border transition-colors ${
                     width === preset.width && height === preset.height
-                      ? 'border-[var(--accent)] bg-[var(--accent)]/5 text-[var(--accent)]'
-                      : 'border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)]/50'
+                      ? 'border-[#2563EB] bg-[#2563EB]/5 text-[#2563EB]'
+                      : 'border-[#E8ECF4] bg-[#F8FAFC] hover:border-[#2563EB]/50'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm">{preset.icon}</span>
                     <div>
-                      <p className="text-xs font-medium text-[var(--text-primary)] leading-tight">{preset.name}</p>
-                      <p className="text-xs text-[var(--text-tertiary)]">{preset.width}×{preset.height}</p>
+                      <p className="text-xs font-medium text-[#111827] leading-tight">{preset.name}</p>
+                      <p className="text-xs text-[#9CA3AF]">{preset.width}×{preset.height}</p>
                     </div>
                   </div>
                 </button>
                 {preset.isCustom && (
                   <button
                     onClick={() => deletePreset(preset.id)}
-                    className="absolute top-1 right-1 h-4 w-4 text-xs text-[var(--text-tertiary)] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-1 right-1 h-4 w-4 text-xs text-[#9CA3AF] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                     aria-label="Delete preset"
                   >✕</button>
                 )}
@@ -437,6 +454,21 @@ export default function App() {
           </div>
         </div>
       </div>
+      <a
+        href="https://buymeacoffee.com/jamesantony"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 6, padding: '7px 0', borderTop: '1px solid #E8ECF4',
+          fontSize: 11, color: '#6B7280', textDecoration: 'none',
+          background: '#FAFAFA',
+        }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#2563EB' }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#6B7280' }}
+      >
+        ☕ Buy me a coffee
+      </a>
     </div>
   )
 }

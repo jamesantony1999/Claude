@@ -82,12 +82,8 @@ export default function App() {
   }
 
   async function enableAutoCapture() {
-    if (typeof chrome !== 'undefined' && chrome.permissions) {
-      const granted = await chrome.permissions.request({ origins: ['<all_urls>'] })
-      if (!granted) { show('Permission denied', 'error'); return }
-    }
     await updateSettings({ autoCapture: true })
-    show('Auto-capture enabled — copied text will be saved here', 'success')
+    show('Auto-capture enabled! Copy any text on a webpage to save it.', 'success')
   }
 
   const filtered = useMemo(() => {
@@ -259,6 +255,21 @@ export default function App() {
           </div>
         ))}
       </div>
+      <a
+        href="https://buymeacoffee.com/jamesantony"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 6, padding: '7px 0', borderTop: '1px solid #E8ECF4',
+          fontSize: 11, color: '#6B7280', textDecoration: 'none',
+          background: '#FAFAFA',
+        }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#2563EB' }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#6B7280' }}
+      >
+        ☕ Buy me a coffee
+      </a>
     </div>
   )
 }

@@ -1,11 +1,27 @@
 import React, { useState } from 'react'
-import { useToast } from '@chrome-utils/ui'
 import EditorView from './EditorView'
 
 type AnnotationMode = 'capture' | 'edit'
 
+
+type ToastType = 'success' | 'error' | 'info'
+function useToast() {
+  const [toast, setToast] = React.useState<{ msg: string; type: ToastType } | null>(null)
+  React.useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 2500)
+    return () => clearTimeout(t)
+  }, [toast])
+  const toastBg = { success: '#10B981', error: '#EF4444', info: '#3B82F6' }
+  const ToastEl = toast ? (
+    <div style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', background: toastBg[toast.type], color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: 12, zIndex: 9999, whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
+      {toast.msg}
+    </div>
+  ) : null
+  return { show: (msg: string, type: ToastType = 'info') => setToast({ msg, type }), ToastEl }
+}
 export default function App() {
-  const { show } = useToast()
+  const { show, ToastEl } = useToast()
   const [mode, setMode] = useState<AnnotationMode>('capture')
   const [screenshot, setScreenshot] = useState<string | null>(null)
   const [capturing, setCapturing] = useState(false)
@@ -56,32 +72,48 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col bg-[var(--bg-primary)]" style={{ width: 340, minHeight: 300 }}>
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)]">
-        <div className="h-7 w-7 rounded-lg bg-[var(--accent)] flex items-center justify-center text-white text-sm font-bold">S</div>
-        <span className="text-sm font-semibold text-[var(--text-primary)]">SnapMark</span>
+    <div className="flex flex-col bg-[#ffffff]" style={{ width: 340, minHeight: 300 }}>
+      {ToastEl}
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-[#E8ECF4]">
+        <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center text-white text-sm font-bold">S</div>
+        <span className="text-sm font-semibold text-[#111827]">SnapMark</span>
       </div>
       <div className="p-4 space-y-3">
         <div className="grid grid-cols-2 gap-2">
           <button onClick={captureVisible} disabled={capturing}
-            className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)] disabled:opacity-50 transition-colors text-left">
+            className="p-4 rounded-xl border border-[#E8ECF4] bg-[#F8FAFC] hover:border-[#2563EB] disabled:opacity-50 transition-colors text-left">
             <div className="text-2xl mb-2">📷</div>
-            <p className="text-sm font-medium text-[var(--text-primary)]">Visible Area</p>
-            <p className="text-xs text-[var(--text-secondary)]">Capture & annotate</p>
+            <p className="text-sm font-medium text-[#111827]">Visible Area</p>
+            <p className="text-xs text-[#6B7280]">Capture & annotate</p>
           </button>
           <button onClick={captureRegion} disabled={capturing}
-            className="p-4 rounded-xl border border-[var(--border)] bg-[var(--bg-secondary)] hover:border-[var(--accent)] disabled:opacity-50 transition-colors text-left">
+            className="p-4 rounded-xl border border-[#E8ECF4] bg-[#F8FAFC] hover:border-[#2563EB] disabled:opacity-50 transition-colors text-left">
             <div className="text-2xl mb-2">✂️</div>
-            <p className="text-sm font-medium text-[var(--text-primary)]">Select Region</p>
-            <p className="text-xs text-[var(--text-secondary)]">Draw to capture area</p>
+            <p className="text-sm font-medium text-[#111827]">Select Region</p>
+            <p className="text-xs text-[#6B7280]">Draw to capture area</p>
           </button>
         </div>
-        <div className="p-2.5 bg-[var(--bg-secondary)] rounded-lg border border-[var(--border)] text-xs text-[var(--text-secondary)]">
+        <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#E8ECF4] text-xs text-[#6B7280]">
           Screenshots require an active webpage. Browser internal pages (chrome://, about:) cannot be captured.
           Selecting a region opens the result in a new tab for annotation, since the popup closes as soon as you
           click into the page.
         </div>
       </div>
+      <a
+        href="https://buymeacoffee.com/jamesantony"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 6, padding: '7px 0', borderTop: '1px solid #E8ECF4',
+          fontSize: 11, color: '#6B7280', textDecoration: 'none',
+          background: '#FAFAFA',
+        }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#2563EB' }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#6B7280' }}
+      >
+        ☕ Buy me a coffee
+      </a>
     </div>
   )
 }
