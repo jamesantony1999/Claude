@@ -4,410 +4,308 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>James - Digital Growth Architect</title>
-<meta name="claude:search" content="James digital marketing portfolio landing page. High-energy challenge-style page with 3D scroll effects, particle canvas, text scramble animations. Showcases app development, Chrome extensions, CRM automations, Meta and Google ads, WhatsApp marketing, and complete online business growth.">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="claude:search" content="James digital marketing portfolio. Dark navy blue design with neon blue glowing borders and cards. Showcases app development, Chrome extensions, CRM automations, Meta and Google ads, WhatsApp marketing, and complete online business growth. Challenge-style landing page with FAQ, social proof, and bold CTAs.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #050508;
-  --surface: #0c0c12;
-  --text: #eeedf2;
-  --text-mid: #b0afc0;
-  --text-dim: #6a6980;
-  --neon: #7c3aed;
-  --neon-bright: #a855f7;
-  --fire: #f43f5e;
-  --gold: #f59e0b;
-  --cyan: #06b6d4;
-  --green: #10b981;
-  --grad: linear-gradient(135deg, #7c3aed, #f43f5e, #f59e0b);
-  --grad-cool: linear-gradient(135deg, #7c3aed, #06b6d4);
-  --card: rgba(255,255,255,0.03);
-  --border: rgba(255,255,255,0.06);
-  --font-h: 'Syne', sans-serif;
-  --font-b: 'DM Sans', sans-serif;
+  --bg: #07071e;
+  --bg-2: #0b0b2a;
+  --bg-card: #0d0d35;
+  --border-blue: #2a2aff;
+  --border-dim: rgba(60,60,255,0.2);
+  --glow: rgba(60,60,255,0.35);
+  --glow-strong: rgba(70,70,255,0.5);
+  --accent: #4646ff;
+  --accent-bright: #6b6bff;
+  --fire: #ff4444;
+  --gold: #fbbf24;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --text: #e8e8f0;
+  --text-mid: #a0a0c0;
+  --text-dim: #6060a0;
+  --font-h: 'Space Grotesk', 'Inter', sans-serif;
+  --font-b: 'Inter', sans-serif;
   color-scheme: dark;
 }
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font-family:var(--font-b);line-height:1.6;overflow-x:hidden}
 
-/* Canvas background */
-#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+/* Subtle radial glows in background */
+body::before{content:'';position:fixed;top:-200px;left:50%;transform:translateX(-50%);
+width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(60,60,255,0.08),transparent 70%);
+pointer-events:none;z-index:0}
 
-/* Grain overlay */
-.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0.035;
-background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+section{position:relative;z-index:1}
+.wrap{max-width:800px;margin:0 auto;padding:0 20px}
 
-section{position:relative;z-index:2}
-.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+/* ── HERO ── */
+.hero{padding:100px 20px 80px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+width:600px;height:600px;border-radius:50%;
+background:radial-gradient(circle,rgba(70,70,255,0.12),transparent 70%);pointer-events:none}
+.hero-content{position:relative;max-width:800px;margin:0 auto}
+.hero-badge{display:inline-block;padding:8px 24px;border-radius:8px;
+background:rgba(70,70,255,0.1);border:1px solid var(--border-dim);
+font-size:0.75rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+color:var(--accent-bright);margin-bottom:36px}
+.hero h1{font-family:var(--font-h);font-size:clamp(2rem,6vw,3.5rem);font-weight:700;
+line-height:1.2;margin-bottom:24px;text-transform:uppercase;letter-spacing:-0.5px}
+.hero h1 .highlight{color:var(--accent-bright)}
+.hero h1 .fire{color:var(--fire)}
+.hero-sub{font-size:1rem;color:var(--text-mid);max-width:600px;margin:0 auto 40px;line-height:1.8}
+.hero-sub strong{color:var(--text);font-weight:700}
 
-/* ───── NAV ───── */
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 32px;
-display:flex;justify-content:space-between;align-items:center;
-backdrop-filter:blur(16px);background:rgba(5,5,8,0.7);border-bottom:1px solid var(--border);
-transition:transform 0.4s}
-nav.hidden{transform:translateY(-100%)}
-.nav-logo{font-family:var(--font-h);font-weight:800;font-size:1.3rem;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.nav-links{display:flex;gap:28px;list-style:none}
-.nav-links a{color:var(--text-dim);text-decoration:none;font-size:0.85rem;font-weight:500;
-letter-spacing:0.5px;transition:color 0.3s}
-.nav-links a:hover{color:var(--text)}
-.nav-cta{padding:8px 24px;border-radius:100px;background:var(--neon);color:white;
-text-decoration:none;font-size:0.85rem;font-weight:600;transition:all 0.3s;border:none;cursor:pointer}
-.nav-cta:hover{background:var(--neon-bright);transform:scale(1.05)}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;padding:16px 44px;border-radius:10px;
+background:var(--accent);color:white;text-decoration:none;font-weight:700;font-size:1rem;
+letter-spacing:0.5px;border:none;cursor:pointer;transition:all 0.3s;text-transform:uppercase;
+box-shadow:0 0 30px var(--glow),0 0 60px rgba(70,70,255,0.15)}
+.hero-cta:hover{background:var(--accent-bright);transform:translateY(-2px);
+box-shadow:0 0 40px var(--glow-strong),0 0 80px rgba(70,70,255,0.2)}
+.hero-cta .arrow{font-size:1.2rem}
 
-/* ───── HERO ───── */
-.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;
-text-align:center;padding:120px 24px 80px;position:relative;perspective:1000px}
-.hero-content{max-width:960px}
-.hero-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 20px 6px 8px;
-border-radius:100px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.25);
-font-size:0.8rem;font-weight:600;color:var(--neon-bright);letter-spacing:1.5px;
-text-transform:uppercase;margin-bottom:40px}
-.hero-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);
-animation:dotPulse 2s ease-in-out infinite}
-@keyframes dotPulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,0.4)}50%{opacity:0.7;box-shadow:0 0 12px 4px rgba(16,185,129,0.15)}}
+.scroll-arrows{margin-top:48px;display:flex;justify-content:center;gap:12px}
+.scroll-arrows span{color:var(--accent);font-size:1.5rem;animation:arrowBounce 1.5s ease-in-out infinite}
+.scroll-arrows span:nth-child(2){animation-delay:0.15s}
+.scroll-arrows span:nth-child(3){animation-delay:0.3s}
+@keyframes arrowBounce{0%,100%{transform:translateY(0);opacity:0.3}50%{transform:translateY(8px);opacity:1}}
 
-.hero h1{font-family:var(--font-h);font-size:clamp(3rem,8vw,6.5rem);font-weight:800;
-line-height:1.02;letter-spacing:-2px;margin-bottom:28px}
-.hero h1 .line{display:block;opacity:0;transform:translateY(50px) rotateX(15deg);
-animation:heroLineIn 1s cubic-bezier(0.16,1,0.3,1) forwards}
-.hero h1 .line:nth-child(2){animation-delay:0.15s}
-.hero h1 .line:nth-child(3){animation-delay:0.3s}
-@keyframes heroLineIn{to{opacity:1;transform:translateY(0) rotateX(0)}}
-.hero h1 .gradient{background:var(--grad);-webkit-background-clip:text;
--webkit-text-fill-color:transparent;background-clip:text}
-.hero h1 .stroke{-webkit-text-stroke:2px var(--text);-webkit-text-fill-color:transparent;
-background:none}
+/* ── GLOW CARDS ── */
+.glow-card{background:var(--bg-card);border:1px solid var(--border-dim);border-radius:14px;
+padding:32px 28px;position:relative;transition:all 0.4s;overflow:hidden}
+.glow-card::before{content:'';position:absolute;inset:-1px;border-radius:15px;
+background:linear-gradient(135deg,var(--accent),rgba(70,70,255,0.3),transparent,rgba(70,70,255,0.3),var(--accent));
+opacity:0;transition:opacity 0.4s;z-index:-1}
+.glow-card:hover{border-color:rgba(70,70,255,0.4);
+box-shadow:0 0 30px rgba(60,60,255,0.1),inset 0 0 30px rgba(60,60,255,0.03)}
+.glow-card:hover::before{opacity:0.6}
 
-.hero-sub{font-size:clamp(1rem,2vw,1.3rem);color:var(--text-mid);max-width:600px;
-margin:0 auto 44px;line-height:1.75;opacity:0;animation:fadeUp 0.8s 0.5s forwards}
-.hero-sub strong{color:var(--gold);font-weight:600}
-@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
-.hero-sub{transform:translateY(20px)}
+/* ── SECTION STYLING ── */
+.section-tag{font-size:0.7rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+color:var(--accent-bright);margin-bottom:14px;text-align:center}
+.section-title{font-family:var(--font-h);font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;
+text-align:center;margin-bottom:16px;text-transform:uppercase;line-height:1.25;text-wrap:balance}
+.section-sub{text-align:center;color:var(--text-mid);font-size:0.95rem;max-width:560px;
+margin:0 auto 48px;line-height:1.75}
 
-.hero-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
-opacity:0;animation:fadeUp 0.8s 0.7s forwards;transform:translateY(20px)}
-.btn-primary{padding:16px 44px;border-radius:100px;background:var(--grad);color:white;
-text-decoration:none;font-family:var(--font-h);font-weight:700;font-size:1.05rem;
-border:none;cursor:pointer;transition:all 0.4s;
-box-shadow:0 0 40px rgba(124,58,237,0.3),0 0 80px rgba(244,63,94,0.15)}
-.btn-primary:hover{transform:translateY(-3px) scale(1.04);
-box-shadow:0 0 60px rgba(124,58,237,0.4),0 0 100px rgba(244,63,94,0.2)}
-.btn-ghost{padding:16px 44px;border-radius:100px;background:transparent;color:var(--text);
-text-decoration:none;font-family:var(--font-h);font-weight:700;font-size:1.05rem;
-border:1px solid var(--border);cursor:pointer;transition:all 0.3s}
-.btn-ghost:hover{border-color:var(--neon);background:rgba(124,58,237,0.08)}
+/* ── ABOUT ── */
+.about{padding:80px 0}
+.about-inner{display:flex;flex-direction:column;align-items:center;gap:40px}
+.about-avatar{width:180px;height:180px;border-radius:20px;
+background:linear-gradient(135deg,var(--accent),#8b5cf6,var(--accent-bright));
+display:flex;align-items:center;justify-content:center;flex-direction:column;
+box-shadow:0 0 50px var(--glow),0 0 100px rgba(70,70,255,0.1);position:relative}
+.about-avatar::after{content:'';position:absolute;inset:-3px;border-radius:22px;
+background:linear-gradient(135deg,var(--accent),transparent,var(--accent));opacity:0.5;z-index:-1;filter:blur(8px)}
+.about-letter{font-family:var(--font-h);font-size:5rem;font-weight:700;color:white;line-height:1}
+.about-name-badge{font-size:0.85rem;font-weight:700;color:white;letter-spacing:3px;text-transform:uppercase;margin-top:-4px}
+.about-text{text-align:center;max-width:650px}
+.about-text h2{font-family:var(--font-h);font-size:clamp(1.5rem,3.5vw,2.2rem);font-weight:700;
+margin-bottom:20px;text-transform:uppercase}
+.about-text h2 .highlight{color:var(--accent-bright)}
+.about-text p{color:var(--text-mid);font-size:0.95rem;line-height:1.85;margin-bottom:16px}
+.about-text p strong{color:var(--text);font-weight:700}
+.about-tags{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+.about-tags span{padding:6px 18px;border-radius:8px;background:rgba(70,70,255,0.1);
+border:1px solid var(--border-dim);font-size:0.78rem;font-weight:600;color:var(--accent-bright)}
 
-.hero-scroll{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
-display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text-dim);
-font-size:0.75rem;letter-spacing:2px;text-transform:uppercase}
-.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--neon),transparent);
-animation:scrollPulse 2s ease-in-out infinite}
-@keyframes scrollPulse{0%,100%{opacity:0.3;height:40px}50%{opacity:1;height:56px}}
+/* ── STATS ── */
+.stats{padding:60px 0}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{text-align:center;padding:32px 16px;border-radius:14px;
+background:var(--bg-card);border:1px solid var(--border-dim);transition:all 0.4s}
+.stat:hover{border-color:rgba(70,70,255,0.4);box-shadow:0 0 25px rgba(60,60,255,0.1)}
+.stat-num{font-family:var(--font-h);font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:700;
+color:var(--accent-bright);font-variant-numeric:tabular-nums}
+.stat-label{color:var(--text-dim);font-size:0.72rem;letter-spacing:1.5px;text-transform:uppercase;
+margin-top:6px;font-weight:600}
 
-/* ───── SCROLL REVEALS ───── */
-.reveal{opacity:0;transform:translateY(70px) scale(0.97);transition:all 1s cubic-bezier(0.16,1,0.3,1)}
-.reveal.vis{opacity:1;transform:translateY(0) scale(1)}
-.reveal-3d{opacity:0;transform:perspective(800px) translateZ(-60px) rotateX(10deg);
-transition:all 1.1s cubic-bezier(0.16,1,0.3,1)}
-.reveal-3d.vis{opacity:1;transform:perspective(800px) translateZ(0) rotateX(0)}
-.stagger>*{opacity:0;transform:translateY(50px);transition:all 0.8s cubic-bezier(0.16,1,0.3,1)}
+/* ── SERVICES ── */
+.services{padding:80px 0}
+.services-list{display:flex;flex-direction:column;gap:16px}
+.svc{display:grid;grid-template-columns:56px 1fr;gap:20px;align-items:start}
+.svc-icon{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;
+justify-content:center;font-size:1.4rem;background:rgba(70,70,255,0.1);
+border:1px solid var(--border-dim);flex-shrink:0}
+.svc h3{font-family:var(--font-h);font-size:1.1rem;font-weight:700;margin-bottom:8px;text-transform:uppercase}
+.svc p{color:var(--text-mid);font-size:0.9rem;line-height:1.7}
+.svc-tag{display:inline-block;margin-top:10px;padding:3px 12px;border-radius:6px;
+font-size:0.68rem;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;
+background:rgba(70,70,255,0.1);color:var(--accent-bright);border:1px solid rgba(70,70,255,0.15)}
+
+/* ── RESULTS ── */
+.results{padding:80px 0}
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.result{padding:28px 24px}
+.result .metric{font-family:var(--font-h);font-size:1.8rem;font-weight:700;
+color:var(--gold);margin-bottom:6px}
+.result h3{font-family:var(--font-h);font-size:0.95rem;font-weight:700;margin-bottom:8px;text-transform:uppercase}
+.result p{color:var(--text-dim);font-size:0.85rem;line-height:1.65}
+
+/* ── PROCESS ── */
+.process{padding:80px 0}
+.steps{display:flex;flex-direction:column;gap:16px}
+.step-card{display:grid;grid-template-columns:60px 1fr;gap:20px;align-items:start}
+.step-num{font-family:var(--font-h);font-size:2.2rem;font-weight:700;color:var(--accent);
+line-height:1;padding-top:4px}
+.step-card h3{font-family:var(--font-h);font-size:1rem;font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-card p{color:var(--text-mid);font-size:0.9rem;line-height:1.7}
+
+/* ── FAQ ── */
+.faq{padding:80px 0}
+.faq-list{display:flex;flex-direction:column;gap:12px}
+.faq-item{border:1px solid var(--border-dim);border-radius:12px;overflow:hidden;
+background:var(--bg-card);transition:border-color 0.3s}
+.faq-item.open{border-color:rgba(70,70,255,0.4)}
+.faq-q{padding:20px 24px;display:flex;justify-content:space-between;align-items:center;
+cursor:pointer;font-weight:700;font-size:0.95rem;gap:16px;user-select:none}
+.faq-q .plus{font-size:1.4rem;color:var(--accent);flex-shrink:0;transition:transform 0.3s;line-height:1}
+.faq-item.open .faq-q .plus{transform:rotate(45deg)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height 0.4s ease,padding 0.4s ease}
+.faq-item.open .faq-a{max-height:300px;padding:0 24px 20px}
+.faq-a p{color:var(--text-mid);font-size:0.9rem;line-height:1.75}
+
+/* ── DECISION / URGENCY ── */
+.decision{padding:80px 0;text-align:center}
+.decision h2{font-family:var(--font-h);font-size:clamp(1.4rem,3.5vw,2rem);font-weight:700;
+text-transform:uppercase;line-height:1.4;margin-bottom:16px;letter-spacing:1px}
+.decision .fire-text{color:var(--fire);font-weight:700}
+.decision .accent-text{color:var(--accent-bright)}
+.decision p{color:var(--text-mid);font-size:0.95rem;max-width:500px;margin:0 auto 40px;line-height:1.75}
+
+/* ── CTA BOX ── */
+.cta-box{background:var(--bg-card);border:1px solid rgba(70,70,255,0.3);border-radius:16px;
+padding:48px 32px;text-align:center;position:relative;overflow:hidden;
+box-shadow:0 0 40px rgba(60,60,255,0.08)}
+.cta-box::before{content:'';position:absolute;top:-100px;left:50%;transform:translateX(-50%);
+width:400px;height:400px;border-radius:50%;
+background:radial-gradient(circle,rgba(70,70,255,0.1),transparent 70%);pointer-events:none}
+.cta-box h3{font-family:var(--font-h);font-size:clamp(1.3rem,3vw,1.8rem);font-weight:700;
+margin-bottom:12px;text-transform:uppercase;position:relative}
+.cta-box p{color:var(--text-mid);font-size:0.9rem;margin-bottom:28px;position:relative}
+.cta-box .hero-cta{position:relative}
+.cta-box .sub-note{margin-top:16px;font-size:0.78rem;color:var(--text-dim);position:relative}
+
+/* ── FOOTER ── */
+footer{padding:48px 20px;text-align:center;border-top:1px solid var(--border-dim)}
+footer p{color:var(--text-dim);font-size:0.82rem}
+footer .f-name{font-weight:700;color:var(--accent-bright)}
+
+/* ── SCROLL REVEAL ── */
+.reveal{opacity:0;transform:translateY(50px);transition:all 0.8s cubic-bezier(0.16,1,0.3,1)}
+.reveal.vis{opacity:1;transform:translateY(0)}
+.stagger>*{opacity:0;transform:translateY(40px);transition:all 0.7s cubic-bezier(0.16,1,0.3,1)}
 .stagger.vis>*{opacity:1;transform:translateY(0)}
 .stagger.vis>*:nth-child(1){transition-delay:0s}
-.stagger.vis>*:nth-child(2){transition-delay:0.08s}
-.stagger.vis>*:nth-child(3){transition-delay:0.16s}
-.stagger.vis>*:nth-child(4){transition-delay:0.24s}
-.stagger.vis>*:nth-child(5){transition-delay:0.32s}
-.stagger.vis>*:nth-child(6){transition-delay:0.4s}
+.stagger.vis>*:nth-child(2){transition-delay:0.07s}
+.stagger.vis>*:nth-child(3){transition-delay:0.14s}
+.stagger.vis>*:nth-child(4){transition-delay:0.21s}
+.stagger.vis>*:nth-child(5){transition-delay:0.28s}
+.stagger.vis>*:nth-child(6){transition-delay:0.35s}
 
-/* ───── MARQUEE ───── */
-.marquee-wrap{padding:80px 0;overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.marquee-track{display:flex;gap:60px;animation:slide 30s linear infinite;width:max-content}
-.marquee-item{font-family:var(--font-h);font-size:clamp(2.5rem,6vw,5rem);font-weight:800;
-white-space:nowrap;flex-shrink:0;-webkit-text-stroke:1.5px rgba(255,255,255,0.08);
--webkit-text-fill-color:transparent}
-.marquee-item.fill{-webkit-text-stroke:none;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;opacity:0.35}
-@keyframes slide{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+/* ── DIVIDER ── */
+.divider{height:1px;background:linear-gradient(to right,transparent,var(--border-dim),transparent);margin:0 auto;max-width:600px}
 
-/* ───── WHO IS JAMES ───── */
-.about{padding:120px 0}
-.about-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:80px;align-items:center}
-.about-visual{position:relative}
-.about-card{width:300px;height:360px;border-radius:24px;margin:0 auto;position:relative;
-transform-style:preserve-3d;transition:transform 0.6s}
-.about-card-inner{width:100%;height:100%;border-radius:24px;overflow:hidden;position:relative;
-background:linear-gradient(160deg,#7c3aed 0%,#f43f5e 40%,#f59e0b 100%);
-display:flex;align-items:center;justify-content:center;flex-direction:column}
-.about-card-letter{font-family:var(--font-h);font-size:9rem;font-weight:800;color:white;
-line-height:1;text-shadow:0 4px 30px rgba(0,0,0,0.3)}
-.about-card-name{font-family:var(--font-h);font-size:1.3rem;font-weight:700;color:white;
-letter-spacing:3px;text-transform:uppercase;margin-top:-8px}
-.about-card-glow{position:absolute;inset:-2px;border-radius:26px;z-index:-1;
-background:var(--grad);filter:blur(30px);opacity:0.4;animation:glowPulse 4s ease-in-out infinite}
-@keyframes glowPulse{0%,100%{opacity:0.3;transform:scale(1)}50%{opacity:0.5;transform:scale(1.05)}}
+/* ── 3D TILT ── */
+.tilt{transition:transform 0.4s ease}
 
-.about-text h2{font-family:var(--font-h);font-size:clamp(2rem,4vw,3rem);font-weight:800;
-margin-bottom:24px;line-height:1.15}
-.about-text h2 .highlight{background:var(--grad);-webkit-background-clip:text;
--webkit-text-fill-color:transparent;background-clip:text}
-.about-text p{color:var(--text-mid);font-size:1.05rem;line-height:1.85;margin-bottom:20px}
-.about-text p strong{color:var(--text);font-weight:600}
-.about-tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.about-tag{padding:6px 18px;border-radius:100px;background:rgba(124,58,237,0.1);
-border:1px solid rgba(124,58,237,0.2);font-size:0.8rem;font-weight:500;color:var(--neon-bright)}
-
-/* ───── STATS ───── */
-.stats{padding:80px 0}
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
-.stat-block{text-align:center;padding:44px 20px;border-radius:20px;
-background:var(--card);border:1px solid var(--border);
-transform-style:preserve-3d;transition:all 0.5s cubic-bezier(0.16,1,0.3,1)}
-.stat-block:hover{transform:translateY(-10px) rotateX(5deg);
-border-color:rgba(124,58,237,0.3);box-shadow:0 20px 60px rgba(124,58,237,0.1)}
-.stat-num{font-family:var(--font-h);font-size:clamp(2.2rem,4vw,3.5rem);font-weight:800;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-background-clip:text;font-variant-numeric:tabular-nums}
-.stat-label{color:var(--text-dim);font-size:0.8rem;letter-spacing:1.5px;
-text-transform:uppercase;margin-top:8px;font-weight:500}
-
-/* ───── SERVICES ───── */
-.services{padding:120px 0}
-.section-head{text-align:center;margin-bottom:72px}
-.section-head .tag{font-size:0.75rem;letter-spacing:3px;text-transform:uppercase;
-color:var(--fire);font-weight:600;margin-bottom:16px}
-.section-head h2{font-family:var(--font-h);font-size:clamp(2.2rem,5vw,3.5rem);font-weight:800;
-text-wrap:balance}
-.section-head .sub{color:var(--text-mid);font-size:1.05rem;margin-top:16px;max-width:560px;
-margin-left:auto;margin-right:auto}
-
-.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-.svc{padding:40px 32px;border-radius:20px;background:var(--card);border:1px solid var(--border);
-position:relative;overflow:hidden;transform-style:preserve-3d;
-transition:all 0.5s cubic-bezier(0.16,1,0.3,1);cursor:default}
-.svc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;
-background:var(--grad);transform:scaleX(0);transform-origin:left;transition:transform 0.5s}
-.svc:hover{transform:translateY(-12px) rotateX(4deg) rotateY(-3deg);
-border-color:rgba(124,58,237,0.25);box-shadow:0 30px 80px rgba(124,58,237,0.08)}
-.svc:hover::after{transform:scaleX(1)}
-.svc-icon{width:52px;height:52px;border-radius:14px;margin-bottom:24px;
-display:flex;align-items:center;justify-content:center;font-size:1.5rem}
-.svc-icon.purple{background:rgba(124,58,237,0.12)}
-.svc-icon.red{background:rgba(244,63,94,0.12)}
-.svc-icon.gold{background:rgba(245,158,11,0.12)}
-.svc-icon.cyan{background:rgba(6,182,212,0.12)}
-.svc-icon.green{background:rgba(16,185,129,0.12)}
-.svc-icon.pink{background:rgba(236,72,153,0.12)}
-.svc h3{font-family:var(--font-h);font-size:1.2rem;font-weight:700;margin-bottom:12px}
-.svc p{color:var(--text-dim);font-size:0.92rem;line-height:1.7}
-.svc .svc-tag{display:inline-block;margin-top:20px;padding:4px 14px;border-radius:100px;
-font-size:0.72rem;font-weight:600;letter-spacing:0.5px;text-transform:uppercase}
-.svc .svc-tag.t-purple{background:rgba(124,58,237,0.1);color:var(--neon-bright)}
-.svc .svc-tag.t-red{background:rgba(244,63,94,0.1);color:var(--fire)}
-.svc .svc-tag.t-gold{background:rgba(245,158,11,0.1);color:var(--gold)}
-.svc .svc-tag.t-cyan{background:rgba(6,182,212,0.1);color:var(--cyan)}
-.svc .svc-tag.t-green{background:rgba(16,185,129,0.1);color:var(--green)}
-
-/* ───── PROCESS ───── */
-.process{padding:120px 0}
-.process-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:64px}
-.step{position:relative;padding:36px 28px;border-radius:20px;background:var(--card);
-border:1px solid var(--border);text-align:center;transition:all 0.5s;transform-style:preserve-3d}
-.step:hover{transform:translateY(-8px);border-color:rgba(124,58,237,0.3)}
-.step-num{font-family:var(--font-h);font-size:3.5rem;font-weight:800;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-background-clip:text;line-height:1;margin-bottom:16px}
-.step h3{font-family:var(--font-h);font-size:1.1rem;font-weight:700;margin-bottom:10px}
-.step p{color:var(--text-dim);font-size:0.88rem;line-height:1.65}
-.step-connector{position:absolute;top:50%;right:-14px;width:28px;height:2px;
-background:linear-gradient(to right,var(--neon),transparent);z-index:3}
-
-/* ───── RESULTS ───── */
-.results{padding:120px 0}
-.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.result-card{padding:40px 36px;border-radius:20px;background:var(--card);border:1px solid var(--border);
-transition:all 0.5s;transform-style:preserve-3d}
-.result-card:hover{transform:translateY(-6px) rotateX(3deg);border-color:rgba(124,58,237,0.2)}
-.result-card .rc-metric{font-family:var(--font-h);font-size:2.5rem;font-weight:800;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
-background-clip:text;margin-bottom:8px}
-.result-card h3{font-family:var(--font-h);font-size:1.1rem;margin-bottom:8px}
-.result-card p{color:var(--text-dim);font-size:0.9rem;line-height:1.65}
-
-/* ───── CTA ───── */
-.cta{padding:120px 0;text-align:center;position:relative}
-.cta-inner{max-width:780px;margin:0 auto;padding:80px 48px;border-radius:32px;
-background:linear-gradient(135deg,rgba(124,58,237,0.12),rgba(244,63,94,0.08),rgba(245,158,11,0.06));
-border:1px solid rgba(124,58,237,0.15);position:relative;overflow:hidden}
-.cta-glow{position:absolute;width:500px;height:500px;border-radius:50%;
-filter:blur(120px);pointer-events:none;opacity:0.15}
-.cta-glow-1{background:var(--neon);top:-200px;right:-200px}
-.cta-glow-2{background:var(--fire);bottom:-200px;left:-200px}
-.cta-inner h2{font-family:var(--font-h);font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800;
-margin-bottom:20px;position:relative;text-wrap:balance}
-.cta-inner p{color:var(--text-mid);font-size:1.1rem;margin-bottom:40px;
-max-width:500px;margin-left:auto;margin-right:auto;position:relative}
-.cta-inner .btn-primary{position:relative}
-
-/* ───── FOOTER ───── */
-footer{padding:48px 24px;text-align:center;border-top:1px solid var(--border)}
-footer p{color:var(--text-dim);font-size:0.85rem}
-footer .f-name{font-family:var(--font-h);font-weight:800;
-background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-
-/* ───── RESPONSIVE ───── */
-@media(max-width:900px){
-  .about-grid{grid-template-columns:1fr;text-align:center}
-  .about-tags{justify-content:center}
-  .services-grid{grid-template-columns:1fr 1fr}
-  .process-steps{grid-template-columns:1fr 1fr}
-  .step-connector{display:none}
+/* ── RESPONSIVE ── */
+@media(max-width:700px){
+  .stats-grid{grid-template-columns:1fr 1fr}
   .results-grid{grid-template-columns:1fr}
-  .nav-links{display:none}
-}
-@media(max-width:600px){
-  .stats-row{grid-template-columns:1fr 1fr}
-  .services-grid{grid-template-columns:1fr}
-  .process-steps{grid-template-columns:1fr}
-  .about-card{width:240px;height:300px}
-  .about-card-letter{font-size:7rem}
-  .cta-inner{padding:60px 24px}
+  .svc{grid-template-columns:1fr}
+  .svc-icon{margin-bottom:-8px}
+  .step-card{grid-template-columns:48px 1fr}
 }
 @media(prefers-reduced-motion:reduce){
-  .marquee-track,.scroll-line{animation:none}
-  .reveal,.reveal-3d,.stagger>*,.hero h1 .line,.hero-sub,.hero-buttons{
-    opacity:1;transform:none;animation:none;transition:none}
-  .floating-shape{animation:none}
+  .reveal,.stagger>*{opacity:1;transform:none;transition:none}
+  .scroll-arrows span{animation:none}
 }
 </style>
 </head>
 <body>
 
-<canvas id="particles"></canvas>
-<div class="grain"></div>
-
-<!-- NAV -->
-<nav>
-  <div class="nav-logo">JAMES</div>
-  <ul class="nav-links">
-    <li><a href="#about">About</a></li>
-    <li><a href="#services">Services</a></li>
-    <li><a href="#process">Process</a></li>
-    <li><a href="#results">Results</a></li>
-  </ul>
-  <button class="nav-cta" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Let's Talk</button>
-</nav>
-
-<!-- HERO -->
+<!-- ══════ HERO ══════ -->
 <section class="hero">
-  <div class="hero-content">
-    <div class="hero-pill">
-      <span class="dot"></span>
-      2027 Digital Marketing Is Here
-    </div>
+  <div class="hero-content reveal">
+    <div class="hero-badge">2027 Digital Marketing Is Here</div>
     <h1>
-      <span class="line">I'm <span class="gradient">James.</span></span>
-      <span class="line">I Build <span class="stroke">Digital</span></span>
-      <span class="line"><span class="gradient">Growth Machines.</span></span>
+      Most Businesses <span class="fire">Waste Money</span> Online.<br>
+      I Make Sure <span class="highlight">Yours Doesn't.</span>
     </h1>
     <p class="hero-sub">
-      Apps. Chrome Extensions. CRM Automations. <strong>Meta & Google Ads.</strong>
-      WhatsApp Marketing. I don't just run campaigns &mdash;
-      I build the <strong>entire digital engine</strong> that makes your business unstoppable.
+      I'm <strong>James</strong> &mdash; I build apps, run ads, automate CRMs, create Chrome extensions,
+      and set up <strong>complete digital growth systems</strong> that turn your online presence
+      into a revenue machine.
     </p>
-    <div class="hero-buttons">
-      <button class="btn-primary" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Work With Me</button>
-      <button class="btn-ghost" onclick="document.getElementById('services').scrollIntoView({behavior:'smooth'})">See What I Do</button>
+    <button class="hero-cta" onclick="document.getElementById('cta-final').scrollIntoView({behavior:'smooth'})">
+      Work With James <span class="arrow">&rarr;</span>
+    </button>
+    <div class="scroll-arrows">
+      <span>&darr;</span><span>&darr;</span><span>&darr;</span>
     </div>
   </div>
-  <div class="hero-scroll">
-    <span>Scroll</span>
-    <div class="scroll-line"></div>
-  </div>
 </section>
 
-<!-- MARQUEE -->
-<section class="marquee-wrap" aria-hidden="true">
-  <div class="marquee-track">
-    <span class="marquee-item">META ADS</span>
-    <span class="marquee-item fill">GOOGLE ADS</span>
-    <span class="marquee-item">CRM</span>
-    <span class="marquee-item fill">WHATSAPP</span>
-    <span class="marquee-item">CHROME EXTENSIONS</span>
-    <span class="marquee-item fill">APP DEVELOPMENT</span>
-    <span class="marquee-item">AUTOMATION</span>
-    <span class="marquee-item fill">ONLINE GROWTH</span>
-    <span class="marquee-item">META ADS</span>
-    <span class="marquee-item fill">GOOGLE ADS</span>
-    <span class="marquee-item">CRM</span>
-    <span class="marquee-item fill">WHATSAPP</span>
-    <span class="marquee-item">CHROME EXTENSIONS</span>
-    <span class="marquee-item fill">APP DEVELOPMENT</span>
-    <span class="marquee-item">AUTOMATION</span>
-    <span class="marquee-item fill">ONLINE GROWTH</span>
-  </div>
-</section>
+<div class="divider"></div>
 
-<!-- ABOUT -->
+<!-- ══════ ABOUT ══════ -->
 <section class="about" id="about">
   <div class="wrap">
-    <div class="about-grid">
-      <div class="about-visual reveal-3d">
-        <div class="about-card">
-          <div class="about-card-glow"></div>
-          <div class="about-card-inner">
-            <div class="about-card-letter">J</div>
-            <div class="about-card-name">James</div>
-          </div>
-        </div>
+    <div class="about-inner">
+      <div class="about-avatar reveal">
+        <div class="about-letter">J</div>
+        <div class="about-name-badge">James</div>
       </div>
       <div class="about-text reveal">
         <h2>Who Is <span class="highlight">James?</span></h2>
         <p>
-          I didn't graduate from some fancy tech school. I didn't have connections or a trust fund.
-          What I had was a laptop, an internet connection, and an obsession with
-          <strong>figuring out what actually works online.</strong>
+          No fancy degree. No investor backing. Just a laptop, a wifi connection,
+          and an obsession with <strong>what actually works online.</strong>
         </p>
         <p>
           I taught myself to code. Built my first app. Ran my first ad campaign with money
-          I couldn't afford to lose. <strong>And it worked.</strong> Then I did it again.
-          And again. For myself, then for others.
+          I couldn't afford to lose. <strong>And it worked.</strong> Then I did it for others.
+          Over and over. Businesses that were invisible online started getting leads, sales,
+          and growth they never thought was possible.
         </p>
         <p>
-          Today, I'm the person businesses call when they want to stop guessing and
-          <strong>start growing.</strong> I build the systems, run the ads, automate the follow-ups,
-          and create the tools that turn clicks into customers.
+          Today, I'm the person you call when you're tired of guessing and ready to
+          <strong>actually grow.</strong> I build the systems. I run the ads. I automate the follow-ups.
+          I create the tools. <strong>Your business grows while you sleep.</strong>
         </p>
         <div class="about-tags">
-          <span class="about-tag">Self-Taught Developer</span>
-          <span class="about-tag">Growth Strategist</span>
-          <span class="about-tag">Ad Specialist</span>
-          <span class="about-tag">Automation Builder</span>
+          <span>App Developer</span>
+          <span>Ad Specialist</span>
+          <span>CRM Architect</span>
+          <span>Growth Strategist</span>
+          <span>Automation Builder</span>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- STATS -->
+<div class="divider"></div>
+
+<!-- ══════ STATS ══════ -->
 <section class="stats">
   <div class="wrap">
-    <div class="stats-row stagger">
-      <div class="stat-block">
+    <div class="stats-grid stagger">
+      <div class="stat tilt">
         <div class="stat-num" data-target="50" data-suffix="+">0+</div>
-        <div class="stat-label">Apps & Extensions Built</div>
+        <div class="stat-label">Apps & Extensions</div>
       </div>
-      <div class="stat-block">
+      <div class="stat tilt">
         <div class="stat-num" data-target="100" data-suffix="+">0+</div>
         <div class="stat-label">Clients Served</div>
       </div>
-      <div class="stat-block">
+      <div class="stat tilt">
         <div class="stat-num" data-target="10" data-suffix="M+">0M+</div>
         <div class="stat-label">Ad Spend Managed</div>
       </div>
-      <div class="stat-block">
+      <div class="stat tilt">
         <div class="stat-num" data-target="5" data-suffix="x">0x</div>
         <div class="stat-label">Average ROAS</div>
       </div>
@@ -415,217 +313,266 @@ background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:tran
   </div>
 </section>
 
-<!-- SERVICES -->
+<div class="divider"></div>
+
+<!-- ══════ SERVICES ══════ -->
 <section class="services" id="services">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div class="tag">What I Actually Do</div>
-      <h2>Your Complete Digital Arsenal</h2>
-      <p class="sub">I don't do one thing. I build the <strong>whole machine</strong> that makes your business grow online.</p>
-    </div>
-    <div class="services-grid stagger">
-      <div class="svc">
-        <div class="svc-icon purple">&#9000;</div>
-        <h3>App Development</h3>
-        <p>Mobile apps, web apps, full-stack platforms. From idea to App Store. React, Flutter, Node &mdash; whatever your business needs to win.</p>
-        <span class="svc-tag t-purple">Build &bull; Ship &bull; Scale</span>
+    <div class="section-tag reveal">What I Actually Do</div>
+    <div class="section-title reveal">Your Complete Digital Arsenal</div>
+    <p class="section-sub reveal">I don't do just one thing. I build the <strong>whole machine</strong> that makes your business grow online.</p>
+
+    <div class="services-list stagger">
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#128187;</div>
+        <div>
+          <h3>App Development</h3>
+          <p>Mobile apps, web apps, full-stack platforms. From idea to launch. React, Flutter, Node &mdash; I build whatever your business needs to win in the digital world.</p>
+          <span class="svc-tag">Build &bull; Ship &bull; Scale</span>
+        </div>
       </div>
-      <div class="svc">
-        <div class="svc-icon red">&#9881;</div>
-        <h3>Chrome Extensions</h3>
-        <p>Custom browser tools that automate your workflow and give you superpowers. Eliminate repetitive tasks. 10x your team's productivity overnight.</p>
-        <span class="svc-tag t-red">Automate Everything</span>
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#128295;</div>
+        <div>
+          <h3>Chrome Extensions</h3>
+          <p>Custom browser tools that automate your workflow and give your team superpowers. Kill repetitive tasks. 10x productivity overnight. Tools built exactly for how you work.</p>
+          <span class="svc-tag">Automate Everything</span>
+        </div>
       </div>
-      <div class="svc">
-        <div class="svc-icon gold">&#9733;</div>
-        <h3>Meta & Google Ads</h3>
-        <p>Facebook, Instagram, Google Search, YouTube, Display. I don't just spend your budget &mdash; I multiply it. Data-driven campaigns that print leads.</p>
-        <span class="svc-tag t-gold">Spend Smart &bull; Scale Fast</span>
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#128200;</div>
+        <div>
+          <h3>Meta & Google Ads</h3>
+          <p>Facebook, Instagram, Google Search, YouTube, Display Network. I don't just spend your budget &mdash; I multiply it. Data-driven campaigns that print leads and sales on demand.</p>
+          <span class="svc-tag">Spend Smart &bull; Scale Fast</span>
+        </div>
       </div>
-      <div class="svc">
-        <div class="svc-icon cyan">&#9881;</div>
-        <h3>CRM & Automations</h3>
-        <p>Lead capture, pipeline management, follow-up sequences, scoring &mdash; all automated. Your CRM works while you sleep. Zero leads fall through the cracks.</p>
-        <span class="svc-tag t-cyan">Set It &bull; Forget It</span>
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#9881;&#65039;</div>
+        <div>
+          <h3>CRM & Automations</h3>
+          <p>Lead capture, pipeline management, follow-up sequences, lead scoring &mdash; all automated. Your CRM works 24/7. Zero leads fall through the cracks. Ever.</p>
+          <span class="svc-tag">Set It &bull; Forget It &bull; Grow</span>
+        </div>
       </div>
-      <div class="svc">
-        <div class="svc-icon green">&#9993;</div>
-        <h3>WhatsApp Marketing</h3>
-        <p>Broadcast campaigns, chatbots, automated replies, catalog sales. Turn WhatsApp into your highest-converting sales channel. Direct. Personal. Powerful.</p>
-        <span class="svc-tag t-green">Direct to Customer</span>
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#128172;</div>
+        <div>
+          <h3>WhatsApp Marketing</h3>
+          <p>Broadcast campaigns, chatbots, automated replies, catalog sales. Turn WhatsApp into your highest-converting sales channel. Direct. Personal. Incredibly powerful.</p>
+          <span class="svc-tag">Direct to Customer</span>
+        </div>
       </div>
-      <div class="svc">
-        <div class="svc-icon purple">&#9650;</div>
-        <h3>Complete Online Growth</h3>
-        <p>SEO, funnels, landing pages, email sequences, content strategy. The full A-to-Z playbook. Not theory &mdash; battle-tested systems that drive real revenue.</p>
-        <span class="svc-tag t-purple">End-to-End Growth</span>
+
+      <div class="glow-card svc tilt">
+        <div class="svc-icon">&#128640;</div>
+        <div>
+          <h3>Complete Online Growth</h3>
+          <p>SEO, funnels, landing pages, email sequences, content strategy. The full A-to-Z playbook. Not theory &mdash; battle-tested systems that drive real revenue for real businesses.</p>
+          <span class="svc-tag">End-to-End Growth Engine</span>
+        </div>
       </div>
+
     </div>
   </div>
 </section>
 
-<!-- PROCESS -->
-<section class="process" id="process">
-  <div class="wrap">
-    <div class="section-head reveal">
-      <div class="tag">How It Works</div>
-      <h2>From Zero to Growth in 4 Steps</h2>
-    </div>
-    <div class="process-steps stagger">
-      <div class="step">
-        <div class="step-num">01</div>
-        <h3>Discovery</h3>
-        <p>We talk. I learn your business, your goals, your problems. No pitch &mdash; just real conversation about where you are and where you want to be.</p>
-        <div class="step-connector"></div>
-      </div>
-      <div class="step">
-        <div class="step-num">02</div>
-        <h3>Strategy</h3>
-        <p>I map out exactly what needs to happen. Which channels, which tools, which automations. A clear roadmap &mdash; not a 50-page deck you'll never read.</p>
-        <div class="step-connector"></div>
-      </div>
-      <div class="step">
-        <div class="step-num">03</div>
-        <h3>Build & Launch</h3>
-        <p>I build everything. Apps go live, ads start running, CRM gets configured, automations fire up. This is where the engine starts.</p>
-        <div class="step-connector"></div>
-      </div>
-      <div class="step">
-        <div class="step-num">04</div>
-        <h3>Scale & Optimize</h3>
-        <p>Track results. Kill what doesn't work. Double down on what does. Continuous optimization until your growth becomes inevitable.</p>
-      </div>
-    </div>
-  </div>
-</section>
+<div class="divider"></div>
 
-<!-- RESULTS -->
+<!-- ══════ RESULTS ══════ -->
 <section class="results" id="results">
   <div class="wrap">
-    <div class="section-head reveal">
-      <div class="tag">Proof, Not Promises</div>
-      <h2>Numbers That Speak</h2>
-    </div>
+    <div class="section-tag reveal">Proof, Not Promises</div>
+    <div class="section-title reveal">Real Results. Real Businesses.</div>
+    <p class="section-sub reveal">These aren't hypotheticals. These are real outcomes from real clients.</p>
+
     <div class="results-grid stagger">
-      <div class="result-card">
-        <div class="rc-metric">347% ROI</div>
+      <div class="glow-card result tilt">
+        <div class="metric">347% ROI</div>
         <h3>E-Commerce Brand</h3>
-        <p>Took a struggling online store from burning cash on ads to 347% return on ad spend in 90 days using Meta Ads + CRM automation.</p>
+        <p>Took a struggling store from burning cash to 347% return on ad spend in 90 days with Meta Ads + CRM automation.</p>
       </div>
-      <div class="result-card">
-        <div class="rc-metric">12x Leads</div>
+      <div class="glow-card result tilt">
+        <div class="metric">12x Leads</div>
         <h3>Local Service Business</h3>
-        <p>Built a WhatsApp funnel + Google Ads system that turned 15 leads/month into 180+. Same budget, smarter system.</p>
+        <p>Built a WhatsApp funnel + Google Ads system. Went from 15 leads/month to 180+. Same budget, smarter system.</p>
       </div>
-      <div class="result-card">
-        <div class="rc-metric">50K+ Users</div>
-        <h3>Chrome Extension Launch</h3>
-        <p>Developed and launched a productivity Chrome extension that hit 50,000+ active users within 6 months. Zero paid marketing.</p>
+      <div class="glow-card result tilt">
+        <div class="metric">50K+ Users</div>
+        <h3>Chrome Extension</h3>
+        <p>Developed and launched a productivity extension that hit 50,000+ active users in 6 months. Zero paid marketing.</p>
       </div>
-      <div class="result-card">
-        <div class="rc-metric">Zero to 1M</div>
+      <div class="glow-card result tilt">
+        <div class="metric">0 to 1M</div>
         <h3>Startup App</h3>
-        <p>Built a full-stack app from scratch. Designed the growth engine. Helped reach 1 million in revenue in the first year.</p>
+        <p>Built a full-stack app from scratch. Designed the growth engine. Helped reach 1 million in revenue in year one.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- CTA -->
-<section class="cta" id="cta">
+<div class="divider"></div>
+
+<!-- ══════ PROCESS ══════ -->
+<section class="process" id="process">
   <div class="wrap">
-    <div class="cta-inner reveal-3d">
-      <div class="cta-glow cta-glow-1"></div>
-      <div class="cta-glow cta-glow-2"></div>
-      <h2>Your Business Deserves Better Than "Good Enough."</h2>
-      <p>
-        In 2027, businesses that aren't running on digital systems will be left behind.
-        I build the machine that makes sure <strong>you're ahead.</strong>
-      </p>
-      <button class="btn-primary" onclick="alert('Send me a message on WhatsApp or Instagram. Let\'s build something incredible. — James')">Let's Build Together</button>
+    <div class="section-tag reveal">How It Works</div>
+    <div class="section-title reveal">From Zero to Growth in 4 Steps</div>
+    <p class="section-sub reveal">No fluff. No 50-page decks. Just a clear path from where you are to where you want to be.</p>
+
+    <div class="steps stagger">
+      <div class="glow-card step-card tilt">
+        <div class="step-num">01</div>
+        <div>
+          <h3>Discovery Call</h3>
+          <p>We talk. I learn your business, your goals, your pain points. No pitch &mdash; just a real conversation about what's possible. Free, no strings.</p>
+        </div>
+      </div>
+      <div class="glow-card step-card tilt">
+        <div class="step-num">02</div>
+        <div>
+          <h3>Strategy & Roadmap</h3>
+          <p>I map out exactly what needs to happen. Which channels. Which tools. Which automations. A clear, actionable plan you can actually follow.</p>
+        </div>
+      </div>
+      <div class="glow-card step-card tilt">
+        <div class="step-num">03</div>
+        <div>
+          <h3>Build & Launch</h3>
+          <p>I build everything. Apps go live. Ads start running. CRM gets configured. Automations fire up. This is where the engine starts running.</p>
+        </div>
+      </div>
+      <div class="glow-card step-card tilt">
+        <div class="step-num">04</div>
+        <div>
+          <h3>Scale & Optimize</h3>
+          <p>Track results. Kill what doesn't work. Double down on what does. Continuous optimization until your growth becomes inevitable.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════ FAQ ══════ -->
+<section class="faq">
+  <div class="wrap">
+    <div class="section-tag reveal">Got Questions?</div>
+    <div class="section-title reveal">Frequently Asked</div>
+
+    <div class="faq-list reveal" style="transition-delay:0.1s">
+      <div class="faq-item">
+        <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>What kind of businesses do you work with?</span>
+          <span class="plus">+</span>
+        </div>
+        <div class="faq-a"><p>E-commerce, local services, SaaS, startups, coaches, agencies &mdash; any business that wants to grow online. If you sell something and want more customers, I can help.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>How much does it cost to work with you?</span>
+          <span class="plus">+</span>
+        </div>
+        <div class="faq-a"><p>Every project is different. It depends on what you need &mdash; a full growth system costs differently than a single Chrome extension. Let's talk and I'll give you an honest quote.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>How fast will I see results?</span>
+          <span class="plus">+</span>
+        </div>
+        <div class="faq-a"><p>Ad campaigns can start generating leads in days. Apps and automations take 2-6 weeks depending on complexity. Full growth systems show compounding results within 90 days.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>Do you offer ongoing support?</span>
+          <span class="plus">+</span>
+        </div>
+        <div class="faq-a"><p>Absolutely. Building the system is step one. Optimizing and scaling it is where the real growth happens. I offer ongoing management and optimization packages.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+          <span>What makes you different from other agencies?</span>
+          <span class="plus">+</span>
+        </div>
+        <div class="faq-a"><p>I'm not an agency. I'm one person who does everything &mdash; code, ads, strategy, automation. No account managers. No outsourcing. You work directly with the person building your systems.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════ DECISION ══════ -->
+<section class="decision">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="section-tag">The Decision Is Yours</div>
+      <h2>
+        A Year From Now, You Could Still Be<br>
+        Trying To Figure It Out Alone&hellip;<br><br>
+        <span class="fire-text">Or You Could Be Running A Business<br>
+        That Grows On Autopilot.</span>
+      </h2>
+      <p>The tools exist. The systems work. The only question is whether you're ready to use them.</p>
+    </div>
+
+    <div class="scroll-arrows">
+      <span>&darr;</span><span>&darr;</span><span>&darr;</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ FINAL CTA ══════ -->
+<section id="cta-final" style="padding:60px 0 100px">
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <h3>Ready to Build Your Digital Growth Machine?</h3>
+      <p>Let's have a conversation. No pitch, no pressure. Just a real talk about where your business is and where it could be.</p>
+      <button class="hero-cta" onclick="alert('Send me a DM on WhatsApp or Instagram to get started. — James')">
+        Let's Talk <span class="arrow">&rarr;</span>
+      </button>
+      <div class="sub-note">Free Discovery Call &bull; No Commitments &bull; Real Strategy</div>
     </div>
   </div>
 </section>
 
 <footer>
   <p><span class="f-name">James</span> &bull; Digital Growth Architect &bull; 2027</p>
-  <p style="margin-top:8px;font-size:0.78rem;color:var(--text-dim)">Built with code, conviction, and way too much coffee.</p>
+  <p style="margin-top:8px">Built with code, conviction, and way too much coffee.</p>
 </footer>
 
 <script>
-// ── Particle Canvas ──
-const canvas = document.getElementById('particles');
-const ctx = canvas.getContext('2d');
-let w, h, particles = [];
-
-function resize() {
-  w = canvas.width = window.innerWidth;
-  h = canvas.height = window.innerHeight * 4;
-}
-resize();
-window.addEventListener('resize', resize);
-
-class Particle {
-  constructor() { this.reset(); }
-  reset() {
-    this.x = Math.random() * w;
-    this.y = Math.random() * h;
-    this.r = Math.random() * 1.5 + 0.3;
-    this.vx = (Math.random() - 0.5) * 0.3;
-    this.vy = (Math.random() - 0.5) * 0.3;
-    this.alpha = Math.random() * 0.4 + 0.05;
-    const colors = ['124,58,237', '244,63,94', '245,158,11', '6,182,212'];
-    this.color = colors[Math.floor(Math.random() * colors.length)];
-  }
-  draw() {
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${this.color},${this.alpha})`;
-    ctx.fill();
-  }
-  update() {
-    this.x += this.vx;
-    this.y += this.vy;
-    if (this.x < 0 || this.x > w) this.vx *= -1;
-    if (this.y < 0 || this.y > h) this.vy *= -1;
-  }
-}
-
-for (let i = 0; i < 80; i++) particles.push(new Particle());
-
-function animateParticles() {
-  ctx.clearRect(0, 0, w, h);
-  particles.forEach(p => { p.update(); p.draw(); });
-  requestAnimationFrame(animateParticles);
-}
-animateParticles();
-
-// ── Scroll Reveals ──
-const obs = new IntersectionObserver((entries) => {
+// Scroll reveals
+const obs = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); });
-}, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-document.querySelectorAll('.reveal,.reveal-3d,.stagger').forEach(el => obs.observe(el));
+}, { threshold: 0.08, rootMargin: '0px 0px -20px 0px' });
+document.querySelectorAll('.reveal,.stagger').forEach(el => obs.observe(el));
 
-// ── 3D Tilt ──
-document.querySelectorAll('.svc,.stat-block,.step,.result-card,.about-card,.cta-inner').forEach(el => {
+// 3D tilt on hover
+document.querySelectorAll('.tilt').forEach(el => {
   el.addEventListener('mousemove', e => {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `translateY(-8px) perspective(800px) rotateX(${-y * 14}deg) rotateY(${x * 14}deg)`;
+    el.style.transform = `perspective(600px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg) translateY(-4px)`;
   });
   el.addEventListener('mouseleave', () => { el.style.transform = ''; });
 });
 
-// ── Counter Animation ──
-const countObs = new IntersectionObserver((entries) => {
+// Counter animation
+const countObs = new IntersectionObserver(entries => {
   entries.forEach(e => {
     if (!e.isIntersecting) return;
     const el = e.target;
     const target = parseFloat(el.dataset.target);
     const suffix = el.dataset.suffix;
-    const dur = 2200;
-    const start = performance.now();
+    const dur = 2000, start = performance.now();
     (function tick(now) {
       const p = Math.min((now - start) / dur, 1);
       const ease = 1 - Math.pow(1 - p, 4);
@@ -636,14 +583,6 @@ const countObs = new IntersectionObserver((entries) => {
   });
 }, { threshold: 0.5 });
 document.querySelectorAll('.stat-num').forEach(el => countObs.observe(el));
-
-// ── Nav hide on scroll ──
-let lastY = 0;
-window.addEventListener('scroll', () => {
-  const y = window.scrollY;
-  document.querySelector('nav').classList.toggle('hidden', y > lastY && y > 100);
-  lastY = y;
-}, { passive: true });
 </script>
 
 </body>
