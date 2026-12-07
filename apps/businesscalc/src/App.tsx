@@ -191,6 +191,21 @@ function AppInner() {
       <div style={{ flex: 1, padding: 16, overflowY: 'auto' }}>
         <Comp />
       </div>
+      <a
+        href="https://buymeacoffee.com/jamesantony"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 6, padding: '7px 0', borderTop: '1px solid #E8ECF4',
+          fontSize: 11, color: '#6B7280', textDecoration: 'none',
+          background: '#FAFAFA',
+        }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#2563EB' }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#6B7280' }}
+      >
+        ☕ Buy me a coffee
+      </a>
     </div>
   )
 }
