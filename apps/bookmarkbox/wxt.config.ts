@@ -5,7 +5,7 @@ export default defineConfig({
   manifest: {
     name: 'BookmarkBox',
     description: 'Personal bookmark organizer with collections, tags and import/export',
-    version: '1.0.0',
+    version: '1.0.1',
     permissions: ["storage", "activeTab"],
     action: { default_popup: 'popup.html', default_title: 'BookmarkBox' },
     icons: {
