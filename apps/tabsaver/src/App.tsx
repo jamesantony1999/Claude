@@ -161,12 +161,12 @@ export default function App() {
         rel="noopener noreferrer"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          gap: 6, padding: '7px 0', borderTop: '1px solid #E8ECF4',
-          fontSize: 11, color: '#6B7280', textDecoration: 'none',
-          background: '#FAFAFA',
+          gap: 8, margin: '8px 12px 10px', padding: '10px 0', borderRadius: 10,
+          fontSize: 13, fontWeight: 600, color: '#111827', textDecoration: 'none',
+          background: '#FFDD00', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
         }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#2563EB' }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#6B7280' }}
+        onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = '#FFC800' }}
+        onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.background = '#FFDD00' }}
       >
         ☕ Buy me a coffee
       </a>
