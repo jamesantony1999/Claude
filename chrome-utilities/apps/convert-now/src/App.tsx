@@ -51,7 +51,7 @@ export default function App() {
   }, [])
 
   const catDef = CATEGORIES.find((c) => c.id === category)!
-  const unitOptions = catDef.units.map((u) => ({ value: u.id, label: `${u.label} (${u.symbol})` }))
+  const unitOptions = catDef.units.map((u) => ({ value: u.id, label: u.label, symbol: u.symbol }))
 
   const computeResult = useCallback(() => {
     const num = parseFloat(inputValue)
@@ -139,15 +139,15 @@ export default function App() {
           {/* From / To converter */}
           <div style={{ background: '#F8FAFC', borderRadius: 10, border: '1px solid #E8ECF4', overflow: 'hidden' }}>
             <div style={{ padding: '8px 12px', borderBottom: '1px solid #E8ECF4' }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: .5, marginBottom: 5 }}>From</div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input type="number" value={inputValue} onChange={(e) => setInputValue(e.target.value)}
-                  style={{ flex: 1, height: 38, padding: '0 10px', fontSize: 20, fontWeight: 700, border: '1.5px solid #E8ECF4', borderRadius: 8, background: '#fff', outline: 'none', color: '#111827' }} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                <div style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: .5 }}>From</div>
                 <select value={fromUnitId} onChange={(e) => setFromUnitId(e.target.value)}
-                  style={{ width: 120, height: 38, padding: '0 8px', fontSize: 12, border: '1.5px solid #E8ECF4', borderRadius: 8, background: '#fff', color: '#374151', outline: 'none' }}>
-                  {unitOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  style={{ width: 180, height: 28, padding: '0 8px', fontSize: 12, border: '1.5px solid #E8ECF4', borderRadius: 6, background: '#fff', color: '#374151', outline: 'none' }}>
+                  {unitOptions.map((o) => <option key={o.value} value={o.value}>{o.label} ({o.symbol})</option>)}
                 </select>
               </div>
+              <input type="number" value={inputValue} onChange={(e) => setInputValue(e.target.value)}
+                style={{ width: '100%', height: 40, padding: '0 12px', fontSize: 22, fontWeight: 700, border: '1.5px solid #E8ECF4', borderRadius: 8, background: '#fff', outline: 'none', color: '#111827' }} />
             </div>
 
             {/* Swap */}
@@ -160,15 +160,15 @@ export default function App() {
 
             {/* To */}
             <div style={{ padding: '8px 12px' }}>
-              <div style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: .5, marginBottom: 5 }}>To</div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ flex: 1, height: 38, padding: '0 10px', fontSize: 20, fontWeight: 700, border: '1.5px solid #BFDBFE', borderRadius: 8, background: '#EBF3FF', display: 'flex', alignItems: 'center', color: BLUE }}>
-                  {result || <span style={{ color: '#93C5FD', fontWeight: 400, fontSize: 16 }}>—</span>}
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+                <div style={{ fontSize: 10, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: .5 }}>To</div>
                 <select value={toUnitId} onChange={(e) => setToUnitId(e.target.value)}
-                  style={{ width: 120, height: 38, padding: '0 8px', fontSize: 12, border: '1.5px solid #E8ECF4', borderRadius: 8, background: '#fff', color: '#374151', outline: 'none' }}>
-                  {unitOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  style={{ width: 180, height: 28, padding: '0 8px', fontSize: 12, border: '1.5px solid #E8ECF4', borderRadius: 6, background: '#fff', color: '#374151', outline: 'none' }}>
+                  {unitOptions.map((o) => <option key={o.value} value={o.value}>{o.label} ({o.symbol})</option>)}
                 </select>
+              </div>
+              <div style={{ width: '100%', height: 40, padding: '0 12px', fontSize: 22, fontWeight: 700, border: '1.5px solid #BFDBFE', borderRadius: 8, background: '#EBF3FF', display: 'flex', alignItems: 'center', color: BLUE }}>
+                {result || <span style={{ color: '#93C5FD', fontWeight: 400, fontSize: 16 }}>—</span>}
               </div>
             </div>
           </div>
