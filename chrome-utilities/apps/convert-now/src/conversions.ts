@@ -96,7 +96,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'area',
     label: 'Area',
-    icon: '⬜',
+    icon: '🏗️',
     units: [
       { id: 'm2', label: 'Square meter', symbol: 'm²', ...linear(1) },
       { id: 'km2', label: 'Square kilometer', symbol: 'km²', ...linear(1_000_000) },
@@ -108,7 +108,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'volume',
     label: 'Volume',
-    icon: '🫙',
+    icon: '🧪',
     units: [
       { id: 'ml', label: 'Milliliter', symbol: 'ml', ...linear(0.000001) },
       { id: 'l', label: 'Liter', symbol: 'L', ...linear(0.001) },
@@ -120,7 +120,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'speed',
     label: 'Speed',
-    icon: '⚡',
+    icon: '🏎️',
     units: [
       { id: 'mps', label: 'Meters/second', symbol: 'm/s', ...linear(1) },
       { id: 'kph', label: 'Km/hour', symbol: 'km/h', ...linear(1 / 3.6) },
@@ -160,7 +160,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'pressure',
     label: 'Pressure',
-    icon: '🔵',
+    icon: '🎯',
     units: [
       { id: 'pa', label: 'Pascal', symbol: 'Pa', ...linear(1) },
       { id: 'kpa', label: 'Kilopascal', symbol: 'kPa', ...linear(1000) },
