@@ -3,11 +3,11 @@ import { resolve } from 'path'
 export default defineConfig({
   extensionApi: 'chrome',
   manifest: {
-    name: 'MetaPeek',
+    name: 'SEO & Meta Inspector',
     description: 'SEO metadata inspector: title, meta, Open Graph, headings, structured data',
     version: '1.0.0',
     permissions: ["activeTab","scripting","storage"],
-    action: { default_popup: 'popup.html', default_title: 'MetaPeek' },
+    action: { default_popup: 'popup.html', default_title: 'SEO & Meta Inspector' },
     icons: {
       '16': 'icons/16.png',
       '32': 'icons/32.png',

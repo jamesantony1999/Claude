@@ -81,8 +81,8 @@ export default function App() {
           <div style={{display:'flex',alignItems:'center',gap:10}}>
             <div style={{width:36,height:36,borderRadius:10,background:'#EBF3FF',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18}}>🔍</div>
             <div>
-              <div style={{fontSize:15,fontWeight:700,color:'#111827'}}>MetaPeek</div>
-              <div style={{fontSize:11,color:'#6B7280'}}>SEO & Meta Inspector</div>
+              <div style={{fontSize:15,fontWeight:700,color:'#111827'}}>SEO & Meta Inspector</div>
+              <div style={{fontSize:11,color:'#6B7280'}}>Analyze any page's SEO metadata</div>
             </div>
           </div>
           {data && (
