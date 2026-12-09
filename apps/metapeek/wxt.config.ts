@@ -5,8 +5,8 @@ export default defineConfig({
   manifest: {
     name: 'SEO & Meta Inspector',
     description: 'SEO metadata inspector: title, meta, Open Graph, headings, structured data',
-    version: '1.0.0',
-    permissions: ["activeTab","scripting","storage"],
+    version: '1.0.1',
+    permissions: ["activeTab","scripting"],
     action: { default_popup: 'popup.html', default_title: 'SEO & Meta Inspector' },
     icons: {
       '16': 'icons/16.png',
